@@ -1,0 +1,25 @@
+{
+  "name": "@mpcms/cli",
+  "version": "0.0.1",
+  "description": "CLI to initialize Payload localization defaults for MPCMS",
+  "type": "module",
+  "bin": {
+    "mpcms": "./src/cli.ts"
+  },
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "files": ["dist", "src"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node --import tsx src/cli.ts",
+    "test": "echo \"no tests yet\"",
+    "lint": "echo \"no lint yet\""
+  },
+  "dependencies": {
+    "@mpcms/locale-hierarchy": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.21",
+    "typescript": "5.7.3"
+  }
+}

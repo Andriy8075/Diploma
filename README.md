@@ -1,0 +1,42 @@
+# MPCMS — Multilingual Payload Content Management System
+
+Diploma project: multilingual support for Payload CMS, focused on a Lexical rich-text editor with stable node IDs and cross-locale structure sync.
+
+## Structure
+
+```
+apps/demo              Payload + Next.js demo (uk, en, de, pl)
+packages/mpcms-lexical  Localized Lexical editor (core)
+packages/mpcms-plugin-translation-io  Export/import for translators
+packages/mpcms-locale-hierarchy       Locale fallback helpers
+packages/mpcms-cli     Init localization defaults
+docs/thesis            Thesis materials
+```
+
+## Quick start
+
+```bash
+pnpm install
+pnpm dev
+```
+
+- Site: http://localhost:3000  
+- Admin: http://localhost:3000/admin  
+- Translation export (auth required in prod): `GET /api/mpcms/translations/export`
+
+### Packages
+
+| Package | Role |
+|---------|------|
+| `@mpcms/lexical` | Node IDs + structure sync between locales |
+| `@mpcms/plugin-translation-io` | JSON export/import for translators |
+| `@mpcms/locale-hierarchy` | Fallback chain helpers |
+| `@mpcms/cli` | `mpcms init` localization snippet |
+
+### Tests
+
+```bash
+pnpm --filter @mpcms/lexical test
+pnpm --filter @mpcms/locale-hierarchy test
+```
+

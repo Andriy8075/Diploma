@@ -20,8 +20,8 @@ pnpm install
 pnpm dev
 ```
 
-- Site: http://localhost:3000  
-- Admin: http://localhost:3000/admin  
+- Site: http://localhost:3020  
+- Admin: http://localhost:3020/admin  
 - Translation export (auth required in prod): `GET /api/mpcms/translations/export`
 
 ### Packages

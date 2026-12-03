@@ -12,3 +12,6 @@ test-results
 *.db
 *.db-*
 .payload
+.tmp
+.tmp-payload-blank
+.tmp-payload

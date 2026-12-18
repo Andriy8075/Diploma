@@ -38,5 +38,9 @@ pnpm dev
 ```bash
 pnpm --filter @mpcms/lexical test
 pnpm --filter @mpcms/locale-hierarchy test
+pnpm --filter @mpcms/plugin-translation-io test
+pnpm --filter @mpcms/demo test:int
 ```
+
+Admin smoke login (local): `admin@mpcms.local` / `mpcms-admin-123` (created by `apps/demo/scripts/ensure-admin.mts`).
 

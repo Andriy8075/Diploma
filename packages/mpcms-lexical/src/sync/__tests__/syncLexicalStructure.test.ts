@@ -69,6 +69,26 @@ describe('syncLexicalStructure', () => {
     expect(added).toEqual(['c'])
     expect(synced.children?.map((c) => c.mpcmsId)).toEqual(['a', 'c'])
     expect(synced.children?.[1]?.type).toBe('quote')
+    // Existing EN content preserved; new node cloned from source
     expect((synced.children?.[0] as LexicalNodeLike).children?.[0]).toMatchObject({ text: 'EN A' })
+    expect((synced.children?.[1] as LexicalNodeLike).children?.[0]).toMatchObject({ text: 'UK C' })
+  })
+
+  it('clones full source tree when target is empty', () => {
+    const source: LexicalNodeLike = {
+      type: 'root',
+      version: 1,
+      children: [
+        { type: 'paragraph', mpcmsId: 'a', children: [{ type: 'text', text: 'UK A', version: 1 }] },
+        { type: 'paragraph', mpcmsId: 'b', children: [{ type: 'text', text: 'UK B', version: 1 }] },
+      ],
+    }
+
+    const { target: synced, added } = syncLexicalStructure(source, null)
+
+    expect(added).toEqual(['a', 'b'])
+    expect(synced.children?.map((c) => c.mpcmsId)).toEqual(['a', 'b'])
+    expect((synced.children?.[0] as LexicalNodeLike).children?.[0]).toMatchObject({ text: 'UK A' })
+    expect((synced.children?.[1] as LexicalNodeLike).children?.[0]).toMatchObject({ text: 'UK B' })
   })
 })

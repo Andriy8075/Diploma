@@ -8,6 +8,12 @@ export type StructureSyncHookOptions = {
   /** Dot path to the localized richText field, e.g. `content` */
   fieldPath: string
   syncSource?: 'edited' | 'primary'
+  /**
+   * Localized scalar fields that must be present on sibling locales when
+   * structure is first propagated (Payload validates `required` per locale).
+   * Defaults to `['title']`.
+   */
+  bootstrapLocalizedFields?: string[]
 }
 
 function getLexicalRoot(value: unknown): LexicalNodeLike | null {
@@ -21,6 +27,10 @@ function withRoot(value: unknown, root: LexicalNodeLike): unknown {
     return { ...(value as object), root }
   }
   return { root }
+}
+
+function isEmptyScalar(value: unknown): boolean {
+  return value == null || value === ''
 }
 
 /**
@@ -49,14 +59,54 @@ export const createEnsureIdsBeforeChangeHook = (
 }
 
 /**
+ * Build update payload for a sibling locale: synced rich text + bootstrap
+ * required localized scalars when the sibling has no own value yet.
+ *
+ * Uses `fallbackLocale: false` semantics: callers should pass sibling docs
+ * fetched without fallback so empty titles are detectable.
+ */
+export function buildSiblingSyncData(args: {
+  fieldPath: string
+  sourceDoc: Record<string, unknown>
+  siblingDoc: Record<string, unknown> | null | undefined
+  syncedRoot: LexicalNodeLike
+  bootstrapLocalizedFields?: string[]
+}): Record<string, unknown> {
+  const {
+    fieldPath,
+    sourceDoc,
+    siblingDoc,
+    syncedRoot,
+    bootstrapLocalizedFields = ['title'],
+  } = args
+
+  const data: Record<string, unknown> = {
+    [fieldPath]: withRoot(siblingDoc?.[fieldPath], syncedRoot),
+  }
+
+  for (const key of bootstrapLocalizedFields) {
+    if (key === fieldPath) continue
+    const sourceVal = sourceDoc[key]
+    const siblingVal = siblingDoc?.[key]
+    if (typeof sourceVal === 'string' && sourceVal.length > 0 && isEmptyScalar(siblingVal)) {
+      data[key] = sourceVal
+    }
+  }
+
+  return data
+}
+
+/**
  * After a locale is saved, propagate structure to sibling locales.
- * Full multi-locale fetch/update wiring is completed in E2 against Payload Local API.
- * This export defines the intended hook shape used by the demo collection.
  */
 export const createStructureSyncAfterChangeHook = (
   options: StructureSyncHookOptions,
 ): CollectionAfterChangeHook => {
-  const { fieldPath, syncSource = 'edited' } = options
+  const {
+    fieldPath,
+    syncSource = 'edited',
+    bootstrapLocalizedFields = ['title'],
+  } = options
 
   return async ({ doc, req, collection, context }) => {
     if (context?.mpcmsSkipStructureSync) return doc
@@ -81,6 +131,7 @@ export const createStructureSyncAfterChangeHook = (
             locale: sourceLocale,
             depth: 0,
             overrideAccess: true,
+            fallbackLocale: false,
             req,
           })
 
@@ -90,35 +141,50 @@ export const createStructureSyncAfterChangeHook = (
     for (const locale of locales) {
       if (locale === sourceLocale) continue
 
-      const sibling =
-        locale === currentLocale
-          ? doc
-          : await req.payload.findByID({
-              collection: collection.slug,
-              id: doc.id,
-              locale,
-              depth: 0,
-              overrideAccess: true,
-              req,
-            })
+      try {
+        const sibling =
+          locale === currentLocale
+            ? doc
+            : await req.payload.findByID({
+                collection: collection.slug,
+                id: doc.id,
+                locale,
+                depth: 0,
+                overrideAccess: true,
+                fallbackLocale: false,
+                req,
+              })
 
-      const targetRoot = getLexicalRoot(sibling?.[fieldPath])
-      const { target } = syncLexicalStructure(sourceRoot, targetRoot)
+        const targetRoot = getLexicalRoot(sibling?.[fieldPath])
+        const { target } = syncLexicalStructure(sourceRoot, targetRoot)
 
-      await req.payload.update({
-        collection: collection.slug,
-        id: doc.id,
-        locale,
-        data: {
-          [fieldPath]: withRoot(sibling?.[fieldPath], target),
-        },
-        depth: 0,
-        overrideAccess: true,
-        context: {
-          mpcmsSkipStructureSync: true,
-        },
-        req,
-      })
+        const data = buildSiblingSyncData({
+          fieldPath,
+          sourceDoc: sourceDoc as Record<string, unknown>,
+          siblingDoc: sibling as Record<string, unknown>,
+          syncedRoot: target,
+          bootstrapLocalizedFields,
+        })
+
+        await req.payload.update({
+          collection: collection.slug,
+          id: doc.id,
+          locale,
+          data,
+          depth: 0,
+          overrideAccess: true,
+          context: {
+            mpcmsSkipStructureSync: true,
+          },
+          req,
+        })
+      } catch (error) {
+        req.payload.logger.error({
+          msg: `[mpcms] structure sync failed for locale "${locale}"`,
+          err: error,
+        })
+        throw error
+      }
     }
 
     return doc

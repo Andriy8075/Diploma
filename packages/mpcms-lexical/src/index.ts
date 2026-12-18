@@ -5,6 +5,7 @@ export { syncLexicalStructure, buildStructureSkeleton } from './sync/syncLexical
 export {
   createEnsureIdsBeforeChangeHook,
   createStructureSyncAfterChangeHook,
+  buildSiblingSyncData,
 } from './sync/createStructureSyncHook.js'
 export type { StructureSyncHookOptions } from './sync/createStructureSyncHook.js'
 export type { LexicalNodeLike, SyncResult, StructureSkeletonItem } from './sync/types.js'

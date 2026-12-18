@@ -38,7 +38,7 @@ function emptyNodeOfType(type: string, mpcmsId: string): LexicalNodeLike {
 
   // Minimal placeholders so Lexical/Payload can still serialize the node.
   if (type === 'paragraph' || type === 'quote' || type === 'heading' || type === 'listitem') {
-    base.children = []
+    base.children = [{ type: 'text', text: '', version: 1 }]
   }
   if (type === 'list') {
     base.listType = 'bullet'
@@ -51,10 +51,15 @@ function emptyNodeOfType(type: string, mpcmsId: string): LexicalNodeLike {
   return base
 }
 
+function cloneNode(node: LexicalNodeLike): LexicalNodeLike {
+  return structuredClone(node)
+}
+
 /**
  * Apply source locale structure onto a target locale document.
  * Preserves localized content for nodes that already exist (matched by mpcmsId).
- * Top-level children only in this first version (nested sync lands with E2 polish).
+ * New nodes are cloned from the source locale (valid Lexical JSON for first sync).
+ * Top-level children only in this first version.
  */
 export function syncLexicalStructure(
   source: LexicalNodeLike | null | undefined,
@@ -63,9 +68,24 @@ export function syncLexicalStructure(
   const sourceDoc = source ?? { type: 'root', children: [], version: 1 }
   const targetDoc: LexicalNodeLike = target
     ? { ...target, children: Array.isArray(target.children) ? [...target.children] : [] }
-    : { type: 'root', children: [], version: 1 }
+    : {
+        type: 'root',
+        children: [],
+        direction: sourceDoc.direction ?? 'ltr',
+        format: sourceDoc.format ?? '',
+        indent: sourceDoc.indent ?? 0,
+        version: sourceDoc.version ?? 1,
+      }
 
   const skeleton = buildStructureSkeleton(sourceDoc)
+  const sourceChildren = getBlockChildren(sourceDoc)
+  const sourceById = new Map<string, LexicalNodeLike>()
+  for (const child of sourceChildren) {
+    if (typeof child.mpcmsId === 'string') {
+      sourceById.set(child.mpcmsId, child)
+    }
+  }
+
   const targetChildren = getBlockChildren(targetDoc)
   const byId = new Map<string, LexicalNodeLike>()
 
@@ -91,7 +111,8 @@ export function syncLexicalStructure(
       return existing
     }
     added.push(item.mpcmsId)
-    return emptyNodeOfType(item.type, item.mpcmsId)
+    const fromSource = sourceById.get(item.mpcmsId)
+    return fromSource ? cloneNode(fromSource) : emptyNodeOfType(item.type, item.mpcmsId)
   })
 
   const beforeIds = targetChildren

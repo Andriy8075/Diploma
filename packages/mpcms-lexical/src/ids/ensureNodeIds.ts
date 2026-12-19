@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
 import type { LexicalNodeLike } from '../sync/types.js'
+import { readMpcmsId, writeMpcmsId } from './nodeId.js'
 
 const BLOCK_LIKE_TYPES = new Set([
   'paragraph',
@@ -28,7 +29,7 @@ function shouldHaveId(node: LexicalNodeLike): boolean {
 
 /**
  * Walk a Lexical JSON tree and assign stable `mpcmsId` values to block-like nodes.
- * Existing IDs are preserved.
+ * Existing IDs are preserved and mirrored into Lexical node state for editor round-trips.
  */
 export function ensureNodeIds(root: LexicalNodeLike | null | undefined): LexicalNodeLike | null {
   if (!root) return null
@@ -36,8 +37,9 @@ export function ensureNodeIds(root: LexicalNodeLike | null | undefined): Lexical
   const visit = (node: LexicalNodeLike): LexicalNodeLike => {
     const next: LexicalNodeLike = { ...node }
 
-    if (shouldHaveId(next) && typeof next.mpcmsId !== 'string') {
-      next.mpcmsId = randomUUID()
+    if (shouldHaveId(next)) {
+      const existing = readMpcmsId(next)
+      writeMpcmsId(next, existing ?? randomUUID())
     }
 
     if (Array.isArray(next.children)) {

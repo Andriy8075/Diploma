@@ -30,6 +30,7 @@ describe('ensureNodeIds', () => {
     const result = ensureNodeIds(root)
     const paragraph = result?.children?.[0]
     expect(paragraph?.mpcmsId).toEqual(expect.any(String))
+    expect(paragraph?.$).toEqual({ mpcmsId: paragraph?.mpcmsId })
     expect(paragraph?.children?.[0]?.mpcmsId).toBeUndefined()
     expect(paragraph?.children?.[1]?.mpcmsId).toBeUndefined()
   })

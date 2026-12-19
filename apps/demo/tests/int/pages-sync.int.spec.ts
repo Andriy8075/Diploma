@@ -191,4 +191,85 @@ describe('Pages structure sync', () => {
 
     expect(idsOf(pl)).toEqual(['only', 'new'])
   })
+
+  it('keeps english text when polish is saved without mpcmsIds', async () => {
+    const slug = `sync-locale-text-${Date.now()}`
+    const created = await payload.create({
+      collection: 'pages',
+      locale: 'uk',
+      overrideAccess: true,
+      data: {
+        title: 'Locale UK',
+        slug,
+        content: richText([paragraph('p1', 'Hello UK')]),
+      },
+    })
+
+    await payload.update({
+      collection: 'pages',
+      id: created.id,
+      locale: 'en',
+      overrideAccess: true,
+      data: {
+        title: 'Locale EN',
+        content: richText([paragraph('p1', 'Hello EN')]),
+      },
+    })
+
+    await payload.update({
+      collection: 'pages',
+      id: created.id,
+      locale: 'pl',
+      overrideAccess: true,
+      data: {
+        title: 'Locale PL',
+        content: {
+          root: {
+            type: 'root',
+            direction: 'ltr',
+            format: '',
+            indent: 0,
+            version: 1,
+            children: [
+              {
+                type: 'paragraph',
+                version: 1,
+                children: [{ type: 'text', text: 'Witaj PL', version: 1 }],
+              },
+            ],
+          },
+        },
+      },
+    })
+
+    const en = await payload.findByID({
+      collection: 'pages',
+      id: created.id,
+      locale: 'en',
+      depth: 0,
+      overrideAccess: true,
+      fallbackLocale: false,
+    })
+    const pl = await payload.findByID({
+      collection: 'pages',
+      id: created.id,
+      locale: 'pl',
+      depth: 0,
+      overrideAccess: true,
+      fallbackLocale: false,
+    })
+    const uk = await payload.findByID({
+      collection: 'pages',
+      id: created.id,
+      locale: 'uk',
+      depth: 0,
+      overrideAccess: true,
+      fallbackLocale: false,
+    })
+
+    expect((en as any).content.root.children[0].children[0].text).toBe('Hello EN')
+    expect((uk as any).content.root.children[0].children[0].text).toBe('Hello UK')
+    expect((pl as any).content.root.children[0].children[0].text).toBe('Witaj PL')
+    expect(idsOf(en)).toEqual(idsOf(pl))
+  })
 })

@@ -11,15 +11,19 @@ export type LocalizedLexicalEditorOptions = {
 }
 
 /**
- * Thin wrapper around Payload's lexicalEditor.
- * E1+ will inject Features for mpcmsId assignment and structure sync hooks.
+ * Lexical editor that keeps stable mpcmsId values on block nodes so localized
+ * text can diverge while structure stays in sync.
+ *
+ * Node IDs are stored both as `mpcmsId` and as Lexical node state. The admin
+ * editor strips unknown top-level fields, but unused node state survives the
+ * round-trip. Collection hooks restore any IDs the editor still drops.
  */
 export const localizedLexicalEditor = (
   options: LocalizedLexicalEditorOptions = {},
 ): RichTextAdapterProvider<any, any, any> => {
   const { syncSource = 'edited' } = options
 
-  // Placeholder: options reserved for Feature wiring in E1/E2
+  // Structure sync is applied by collection hooks; the option is kept for API stability.
   void syncSource
 
   return lexicalEditor()

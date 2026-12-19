@@ -1,3 +1,4 @@
+import { readMpcmsId, writeMpcmsId } from '../ids/nodeId.js'
 import type { LexicalNodeLike, StructureSkeletonItem, SyncResult } from './types.js'
 
 function isRoot(node: LexicalNodeLike): boolean {
@@ -17,11 +18,12 @@ export function buildStructureSkeleton(doc: LexicalNodeLike | null | undefined):
 
   return getBlockChildren(doc)
     .map((node, index) => {
-      if (typeof node.mpcmsId !== 'string' || typeof node.type !== 'string') {
+      const mpcmsId = readMpcmsId(node)
+      if (!mpcmsId || typeof node.type !== 'string') {
         return null
       }
       return {
-        mpcmsId: node.mpcmsId,
+        mpcmsId,
         type: node.type,
         path: [index],
       } satisfies StructureSkeletonItem
@@ -32,9 +34,9 @@ export function buildStructureSkeleton(doc: LexicalNodeLike | null | undefined):
 function emptyNodeOfType(type: string, mpcmsId: string): LexicalNodeLike {
   const base: LexicalNodeLike = {
     type,
-    mpcmsId,
     version: 1,
   }
+  writeMpcmsId(base, mpcmsId)
 
   // Minimal placeholders so Lexical/Payload can still serialize the node.
   if (type === 'paragraph' || type === 'quote' || type === 'heading' || type === 'listitem') {
@@ -55,9 +57,17 @@ function cloneNode(node: LexicalNodeLike): LexicalNodeLike {
   return structuredClone(node)
 }
 
+function stampId(node: LexicalNodeLike, mpcmsId: string): LexicalNodeLike {
+  const next = { ...node }
+  writeMpcmsId(next, mpcmsId)
+  return next
+}
+
 /**
  * Apply source locale structure onto a target locale document.
  * Preserves localized content for nodes that already exist (matched by mpcmsId).
+ * When the editor stripped IDs, unmatched target nodes of the same type keep
+ * their own text instead of being replaced by the edited locale.
  * New nodes are cloned from the source locale (valid Lexical JSON for first sync).
  * Top-level children only in this first version.
  */
@@ -81,17 +91,20 @@ export function syncLexicalStructure(
   const sourceChildren = getBlockChildren(sourceDoc)
   const sourceById = new Map<string, LexicalNodeLike>()
   for (const child of sourceChildren) {
-    if (typeof child.mpcmsId === 'string') {
-      sourceById.set(child.mpcmsId, child)
+    const id = readMpcmsId(child)
+    if (id) {
+      sourceById.set(id, child)
     }
   }
 
   const targetChildren = getBlockChildren(targetDoc)
   const byId = new Map<string, LexicalNodeLike>()
+  const usedTargets = new Set<LexicalNodeLike>()
 
   for (const child of targetChildren) {
-    if (typeof child.mpcmsId === 'string') {
-      byId.set(child.mpcmsId, child)
+    const id = readMpcmsId(child)
+    if (id) {
+      byId.set(id, child)
     }
   }
 
@@ -100,26 +113,40 @@ export function syncLexicalStructure(
   const skeletonIds = new Set(skeleton.map((item) => item.mpcmsId))
 
   for (const child of targetChildren) {
-    if (typeof child.mpcmsId === 'string' && !skeletonIds.has(child.mpcmsId)) {
-      removed.push(child.mpcmsId)
+    const id = readMpcmsId(child)
+    if (id && !skeletonIds.has(id)) {
+      removed.push(id)
     }
   }
 
-  const nextChildren: LexicalNodeLike[] = skeleton.map((item) => {
+  const nextChildren: LexicalNodeLike[] = skeleton.map((item, index) => {
     const existing = byId.get(item.mpcmsId)
     if (existing) {
-      return existing
+      usedTargets.add(existing)
+      return stampId(existing, item.mpcmsId)
     }
+
+    const sameIndex = targetChildren[index]
+    if (
+      sameIndex &&
+      !usedTargets.has(sameIndex) &&
+      sameIndex.type === item.type &&
+      !readMpcmsId(sameIndex)
+    ) {
+      usedTargets.add(sameIndex)
+      return stampId(sameIndex, item.mpcmsId)
+    }
+
     added.push(item.mpcmsId)
     const fromSource = sourceById.get(item.mpcmsId)
     return fromSource ? cloneNode(fromSource) : emptyNodeOfType(item.type, item.mpcmsId)
   })
 
   const beforeIds = targetChildren
-    .map((child) => child.mpcmsId)
+    .map((child) => readMpcmsId(child))
     .filter((id): id is string => typeof id === 'string')
   const afterIds = nextChildren
-    .map((child) => child.mpcmsId)
+    .map((child) => readMpcmsId(child))
     .filter((id): id is string => typeof id === 'string')
 
   const reordered =

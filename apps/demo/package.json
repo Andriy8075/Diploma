@@ -20,7 +20,7 @@
     "@mpcms/lexical": "workspace:*",
     "@mpcms/locale-hierarchy": "workspace:*",
     "@mpcms/plugin-translation-io": "workspace:*",
-    "@payloadcms/db-sqlite": "3.94.2",
+    "@payloadcms/db-mongodb": "3.94.2",
     "@payloadcms/next": "3.94.2",
     "@payloadcms/richtext-lexical": "3.94.2",
     "@payloadcms/ui": "3.94.2",

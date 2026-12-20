@@ -1,4 +1,4 @@
-import { sqliteAdapter } from '@payloadcms/db-sqlite'
+import { mongooseAdapter } from '@payloadcms/db-mongodb'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { toPayloadLocales, type LocaleHierarchyConfig } from '@mpcms/locale-hierarchy'
 import { translationIoPlugin } from '@mpcms/plugin-translation-io'
@@ -37,10 +37,8 @@ export default buildConfig({
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },
-  db: sqliteAdapter({
-    client: {
-      url: process.env.DATABASE_URL || 'file:./mpcms-demo.db',
-    },
+  db: mongooseAdapter({
+    url: process.env.DATABASE_URL || 'mongodb://127.0.0.1:27017/mpcms-demo',
   }),
   localization: {
     locales: toPayloadLocales(hierarchy),

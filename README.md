@@ -15,6 +15,8 @@ docs/thesis            Thesis materials
 
 ## Quick start
 
+MongoDB must be running locally. The demo app reads `DATABASE_URL` from `apps/demo/.env` (see `apps/demo/.env.example`).
+
 ```bash
 pnpm install
 pnpm dev

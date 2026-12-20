@@ -5,9 +5,17 @@ import type { TranslationUnit } from './types.js'
 type LexicalNode = {
   type?: string
   mpcmsId?: string
+  $?: { mpcmsId?: unknown }
   text?: string
   children?: LexicalNode[]
   [key: string]: unknown
+}
+
+function readNodeId(node: LexicalNode): string | undefined {
+  const nested = node.$?.mpcmsId
+  if (typeof nested === 'string' && nested.length > 0) return nested
+  if (typeof node.mpcmsId === 'string' && node.mpcmsId.length > 0) return node.mpcmsId
+  return undefined
 }
 
 function setTextOnNode(node: LexicalNode, text: string): void {
@@ -29,7 +37,7 @@ function setTextOnNode(node: LexicalNode, text: string): void {
 }
 
 function applyToLexical(root: LexicalNode, mpcmsId: string, text: string): boolean {
-  if (root.mpcmsId === mpcmsId) {
+  if (readNodeId(root) === mpcmsId) {
     setTextOnNode(root, text)
     return true
   }

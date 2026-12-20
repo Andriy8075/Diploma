@@ -13,7 +13,7 @@ describe('applyTranslationUnits', () => {
           children: [
             {
               type: 'paragraph',
-              mpcmsId: 'p1',
+              $: { mpcmsId: 'p1' },
               children: [{ type: 'text', text: 'Old EN' }],
             },
           ],

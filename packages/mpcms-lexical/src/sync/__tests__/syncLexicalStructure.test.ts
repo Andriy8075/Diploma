@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
 import { ensureNodeIds } from '../../ids/ensureNodeIds.js'
+import { readMpcmsId } from '../../ids/nodeId.js'
 import { syncLexicalStructure } from '../syncLexicalStructure.js'
 import type { LexicalNodeLike } from '../types.js'
+
+const idsOf = (nodes: LexicalNodeLike[] | undefined) => nodes?.map((node) => readMpcmsId(node))
 
 describe('ensureNodeIds', () => {
   it('assigns mpcmsId to paragraph nodes and keeps existing ids', () => {
@@ -15,8 +18,9 @@ describe('ensureNodeIds', () => {
     }
 
     const result = ensureNodeIds(root)
-    expect(result?.children?.[0]?.mpcmsId).toEqual(expect.any(String))
-    expect(result?.children?.[1]?.mpcmsId).toBe('keep-me')
+    expect(readMpcmsId(result?.children?.[0])).toEqual(expect.any(String))
+    expect(readMpcmsId(result?.children?.[1])).toBe('keep-me')
+    expect(result?.children?.[1]?.mpcmsId).toBeUndefined()
   })
 })
 
@@ -41,7 +45,8 @@ describe('syncLexicalStructure', () => {
     const { target: synced, reordered } = syncLexicalStructure(source, target)
 
     expect(reordered).toBe(true)
-    expect(synced.children?.map((c) => c.mpcmsId)).toEqual(['a', 'b'])
+    expect(idsOf(synced.children)).toEqual(['a', 'b'])
+    expect(synced.children?.every((child) => child.mpcmsId === undefined)).toBe(true)
     expect((synced.children?.[0] as LexicalNodeLike).children?.[0]).toMatchObject({ text: 'EN A' })
     expect((synced.children?.[1] as LexicalNodeLike).children?.[0]).toMatchObject({ text: 'EN B' })
   })
@@ -67,7 +72,7 @@ describe('syncLexicalStructure', () => {
 
     expect(removed).toEqual(['gone'])
     expect(added).toEqual(['c'])
-    expect(synced.children?.map((c) => c.mpcmsId)).toEqual(['a', 'c'])
+    expect(idsOf(synced.children)).toEqual(['a', 'c'])
     expect(synced.children?.[1]?.type).toBe('quote')
     // Existing EN content preserved; new node cloned from source
     expect((synced.children?.[0] as LexicalNodeLike).children?.[0]).toMatchObject({ text: 'EN A' })
@@ -95,7 +100,7 @@ describe('syncLexicalStructure', () => {
 
     expect((synced.children?.[0] as LexicalNodeLike).children?.[0]).toMatchObject({ text: 'Hello EN' })
     expect((synced.children?.[1] as LexicalNodeLike).children?.[0]).toMatchObject({ text: 'Heading EN' })
-    expect(synced.children?.map((c) => c.mpcmsId)).toEqual(['a', 'h'])
+    expect(idsOf(synced.children)).toEqual(['a', 'h'])
   })
 
   it('clones full source tree when target is empty', () => {
@@ -111,7 +116,8 @@ describe('syncLexicalStructure', () => {
     const { target: synced, added } = syncLexicalStructure(source, null)
 
     expect(added).toEqual(['a', 'b'])
-    expect(synced.children?.map((c) => c.mpcmsId)).toEqual(['a', 'b'])
+    expect(idsOf(synced.children)).toEqual(['a', 'b'])
+    expect(synced.children?.every((child) => child.mpcmsId === undefined)).toBe(true)
     expect((synced.children?.[0] as LexicalNodeLike).children?.[0]).toMatchObject({ text: 'UK A' })
     expect((synced.children?.[1] as LexicalNodeLike).children?.[0]).toMatchObject({ text: 'UK B' })
   })

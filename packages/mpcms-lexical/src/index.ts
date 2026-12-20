@@ -2,7 +2,7 @@ export { localizedLexicalEditor } from './editor/localizedLexicalEditor.js'
 export type { LocalizedLexicalEditorOptions } from './editor/localizedLexicalEditor.js'
 export { ensureNodeIds } from './ids/ensureNodeIds.js'
 export { restoreNodeIds } from './ids/restoreNodeIds.js'
-export { readMpcmsId, writeMpcmsId } from './ids/nodeId.js'
+export { normalizeNodeIds, readMpcmsId, writeMpcmsId } from './ids/nodeId.js'
 export { syncLexicalStructure, buildStructureSkeleton } from './sync/syncLexicalStructure.js'
 export {
   createEnsureIdsBeforeChangeHook,

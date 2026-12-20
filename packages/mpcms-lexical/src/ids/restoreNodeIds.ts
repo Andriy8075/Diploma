@@ -46,9 +46,10 @@ function restoreWalk(
 }
 
 /**
- * Recover mpcmsIds the editor stripped on save.
- * IDs already present on incoming nodes are kept. Missing IDs are copied from
- * the previous document at the same path only when that ID is not already used.
+ * Recover node IDs the editor stripped on save.
+ * IDs already present on incoming nodes are kept in `$.mpcmsId`. Missing IDs
+ * are copied from the previous document at the same path only when that ID is
+ * not already used.
  */
 export function restoreNodeIds(
   incoming: LexicalNodeLike | null | undefined,

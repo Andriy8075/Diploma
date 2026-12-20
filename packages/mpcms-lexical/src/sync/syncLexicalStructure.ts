@@ -1,4 +1,4 @@
-import { readMpcmsId, writeMpcmsId } from '../ids/nodeId.js'
+import { normalizeNodeIds, readMpcmsId, writeMpcmsId } from '../ids/nodeId.js'
 import type { LexicalNodeLike, StructureSkeletonItem, SyncResult } from './types.js'
 
 function isRoot(node: LexicalNodeLike): boolean {
@@ -54,7 +54,7 @@ function emptyNodeOfType(type: string, mpcmsId: string): LexicalNodeLike {
 }
 
 function cloneNode(node: LexicalNodeLike): LexicalNodeLike {
-  return structuredClone(node)
+  return normalizeNodeIds(structuredClone(node)) ?? structuredClone(node)
 }
 
 function stampId(node: LexicalNodeLike, mpcmsId: string): LexicalNodeLike {
@@ -160,7 +160,7 @@ export function syncLexicalStructure(
   targetDoc.children = nextChildren
 
   return {
-    target: targetDoc,
+    target: normalizeNodeIds(targetDoc) ?? targetDoc,
     added,
     removed,
     reordered,

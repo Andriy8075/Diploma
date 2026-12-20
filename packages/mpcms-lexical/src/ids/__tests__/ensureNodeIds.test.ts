@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { ensureNodeIds } from '../ensureNodeIds.js'
+import { readMpcmsId } from '../nodeId.js'
 import type { LexicalNodeLike } from '../../sync/types.js'
 
 describe('ensureNodeIds', () => {
@@ -11,7 +12,9 @@ describe('ensureNodeIds', () => {
     }
     const once = ensureNodeIds(root)
     const twice = ensureNodeIds(once)
-    expect(twice?.children?.[0]?.mpcmsId).toBe('stable')
+    expect(readMpcmsId(twice?.children?.[0])).toBe('stable')
+    expect(twice?.children?.[0]?.mpcmsId).toBeUndefined()
+    expect(twice?.children?.[0]?.$).toEqual({ mpcmsId: 'stable' })
   })
 
   it('does not assign ids to text or linebreak nodes', () => {
@@ -29,9 +32,11 @@ describe('ensureNodeIds', () => {
     }
     const result = ensureNodeIds(root)
     const paragraph = result?.children?.[0]
-    expect(paragraph?.mpcmsId).toEqual(expect.any(String))
-    expect(paragraph?.$).toEqual({ mpcmsId: paragraph?.mpcmsId })
+    expect(readMpcmsId(paragraph)).toEqual(expect.any(String))
+    expect(paragraph?.mpcmsId).toBeUndefined()
+    expect(paragraph?.$).toEqual({ mpcmsId: readMpcmsId(paragraph) })
     expect(paragraph?.children?.[0]?.mpcmsId).toBeUndefined()
+    expect(paragraph?.children?.[0]?.$).toBeUndefined()
     expect(paragraph?.children?.[1]?.mpcmsId).toBeUndefined()
   })
 
@@ -52,8 +57,10 @@ describe('ensureNodeIds', () => {
       ],
     }
     const result = ensureNodeIds(root)
-    expect(result?.children?.[0]?.mpcmsId).toEqual(expect.any(String))
-    expect(result?.children?.[0]?.children?.[0]?.mpcmsId).toEqual(expect.any(String))
+    expect(readMpcmsId(result?.children?.[0])).toEqual(expect.any(String))
+    expect(readMpcmsId(result?.children?.[0]?.children?.[0])).toEqual(expect.any(String))
+    expect(result?.children?.[0]?.mpcmsId).toBeUndefined()
+    expect(result?.children?.[0]?.children?.[0]?.mpcmsId).toBeUndefined()
   })
 
   it('returns null for null input', () => {

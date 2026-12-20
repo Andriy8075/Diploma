@@ -11,28 +11,57 @@ function stateBag(node: LexicalNodeLike): NodeStateBag | null {
   return value as NodeStateBag
 }
 
-/** Read a stable node id from the top-level field or Lexical node state. */
-export function readMpcmsId(node: LexicalNodeLike | null | undefined): string | undefined {
-  if (!node) return undefined
-  if (typeof node.mpcmsId === 'string' && node.mpcmsId.length > 0) {
-    return node.mpcmsId
-  }
-  const nested = stateBag(node)?.mpcmsId
-  if (typeof nested === 'string' && nested.length > 0) {
-    return nested
-  }
-  return undefined
+function asId(value: unknown): string | undefined {
+  return typeof value === 'string' && value.length > 0 ? value : undefined
 }
 
 /**
- * Persist the id both as `mpcmsId` (used by structure sync) and as Lexical
- * node state `$`.mpcmsId`. Lexical drops unknown top-level fields on load,
- * but unused node state round-trips through the admin editor.
+ * Read a stable node id from Lexical node state.
+ * A top-level `mpcmsId` is accepted only as legacy input and is not written back.
+ */
+export function readMpcmsId(node: LexicalNodeLike | null | undefined): string | undefined {
+  if (!node) return undefined
+  const nested = asId(stateBag(node)?.mpcmsId)
+  if (nested) return nested
+  return asId(node.mpcmsId)
+}
+
+/**
+ * Persist the id only as Lexical node state `$.mpcmsId`.
+ * The admin editor keeps unused node state and drops a top-level `mpcmsId`.
  */
 export function writeMpcmsId(node: LexicalNodeLike, id: string): void {
-  node.mpcmsId = id
   const previous = stateBag(node) ?? {}
   node.$ = { ...previous, mpcmsId: id }
+  delete node.mpcmsId
+}
+
+/**
+ * Move every node id into `$.mpcmsId` and remove the top-level field.
+ * Nodes without an id are left unchanged, apart from dropping an empty top-level field.
+ */
+export function normalizeNodeIds<T extends LexicalNodeLike>(
+  node: T | null | undefined,
+): T | null {
+  if (!node) return null
+
+  const visit = (current: LexicalNodeLike): LexicalNodeLike => {
+    const next: LexicalNodeLike = { ...current }
+    const id = readMpcmsId(next)
+    if (id) {
+      writeMpcmsId(next, id)
+    } else if ('mpcmsId' in next) {
+      delete next.mpcmsId
+    }
+
+    if (Array.isArray(next.children)) {
+      next.children = next.children.map((child) => visit(child as LexicalNodeLike))
+    }
+
+    return next
+  }
+
+  return visit(node) as T
 }
 
 export function treeHasMpcmsIds(node: LexicalNodeLike | null | undefined): boolean {

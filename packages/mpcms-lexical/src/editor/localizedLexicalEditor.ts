@@ -14,9 +14,9 @@ export type LocalizedLexicalEditorOptions = {
  * Lexical editor that keeps stable mpcmsId values on block nodes so localized
  * text can diverge while structure stays in sync.
  *
- * Node IDs are stored both as `mpcmsId` and as Lexical node state. The admin
- * editor strips unknown top-level fields, but unused node state survives the
- * round-trip. Collection hooks restore any IDs the editor still drops.
+ * Node IDs are stored only as Lexical node state `$.mpcmsId`. The admin
+ * editor keeps unused node state across the round-trip. Collection hooks
+ * restore any IDs the editor still drops.
  */
 export const localizedLexicalEditor = (
   options: LocalizedLexicalEditorOptions = {},

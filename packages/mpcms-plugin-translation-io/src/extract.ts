@@ -4,9 +4,17 @@ import type { TranslationStatus, TranslationUnit } from './types.js'
 type LexicalNode = {
   type?: string
   mpcmsId?: string
+  $?: { mpcmsId?: unknown }
   text?: string
   children?: LexicalNode[]
   [key: string]: unknown
+}
+
+function readNodeId(node: LexicalNode): string | undefined {
+  const nested = node.$?.mpcmsId
+  if (typeof nested === 'string' && nested.length > 0) return nested
+  if (typeof node.mpcmsId === 'string' && node.mpcmsId.length > 0) return node.mpcmsId
+  return undefined
 }
 
 function collectText(node: LexicalNode): string {
@@ -21,8 +29,9 @@ function walkLexical(
   emit: (mpcmsId: string | undefined, text: string, path: string) => void,
 ): void {
   const text = collectText(node).trim()
-  if (node.mpcmsId && text) {
-    emit(node.mpcmsId, text, `${fieldPath}#${node.mpcmsId}`)
+  const mpcmsId = readNodeId(node)
+  if (mpcmsId && text) {
+    emit(mpcmsId, text, `${fieldPath}#${mpcmsId}`)
   }
 
   if (Array.isArray(node.children)) {

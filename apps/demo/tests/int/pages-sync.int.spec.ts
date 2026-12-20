@@ -7,7 +7,7 @@ let payload: Payload
 
 const paragraph = (mpcmsId: string, text: string) => ({
   type: 'paragraph',
-  mpcmsId,
+  $: { mpcmsId },
   version: 1,
   children: [{ type: 'text', text, version: 1 }],
 })
@@ -25,7 +25,7 @@ const richText = (children: ReturnType<typeof paragraph>[]) => ({
 
 function idsOf(doc: any): string[] {
   return (doc?.content?.root?.children ?? [])
-    .map((c: any) => c.mpcmsId)
+    .map((c: any) => c?.$?.mpcmsId)
     .filter(Boolean)
 }
 

@@ -1,4 +1,3 @@
-export { localizedLexicalEditor } from './editor/localizedLexicalEditor.js'
 export {
   createEnsureIdsBeforeChangeHook,
   createStructureSyncAfterChangeHook,

@@ -1,8 +1,8 @@
+import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import type { CollectionConfig } from 'payload'
 import {
   createEnsureIdsBeforeChangeHook,
   createStructureSyncAfterChangeHook,
-  localizedLexicalEditor,
 } from '@mpcms/lexical'
 
 export const Pages: CollectionConfig = {
@@ -46,7 +46,7 @@ export const Pages: CollectionConfig = {
       name: 'content',
       type: 'richText',
       localized: true,
-      editor: localizedLexicalEditor({ syncSource: 'edited' }),
+      editor: lexicalEditor(),
       required: true,
     },
   ],

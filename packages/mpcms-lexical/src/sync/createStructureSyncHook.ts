@@ -2,10 +2,10 @@ import type { CollectionAfterChangeHook, CollectionBeforeChangeHook } from 'payl
 
 import { ensureNodeIds } from '../ids/ensureNodeIds.js'
 import { syncLexicalStructure } from './syncLexicalStructure.js'
-import type { LexicalNodeLike, LexicalRichText } from './types.js'
+import type { LexicalRichText } from './types.js'
 
 export type StructureSyncHookOptions = {
-  /** Dot path to the localized richText field, e.g. `content` */
+  /** Localized richText field name, e.g. `content` */
   fieldPath: string
 }
 
@@ -33,32 +33,6 @@ export const createEnsureIdsBeforeChangeHook = (
 }
 
 /**
- * Build update payload for a sibling locale: synced rich text + bootstrap
- * title when the sibling has no own value yet.
- *
- * Uses `fallbackLocale: false` semantics: callers should pass sibling docs
- * fetched without fallback so empty titles are detectable.
- */
-export function buildSiblingSyncData(args: {
-  fieldPath: string
-  sourceDoc: Record<string, unknown>
-  siblingDoc: Record<string, unknown>
-  syncedRoot: LexicalNodeLike
-}): Record<string, unknown> {
-  const { fieldPath, sourceDoc, siblingDoc, syncedRoot } = args
-
-  const data: Record<string, unknown> = {
-    [fieldPath]: { root: syncedRoot },
-  }
-
-  if (!siblingDoc.title) {
-    data.title = sourceDoc.title
-  }
-
-  return data
-}
-
-/**
  * After a locale is saved, propagate structure to sibling locales.
  */
 export const createStructureSyncAfterChangeHook = (
@@ -74,9 +48,7 @@ export const createStructureSyncAfterChangeHook = (
     }
     const locales = localization.locales.map((locale) => locale.code)
     const currentLocale = req.context.mpcmsOperationLocale as string
-    const sourceRoot = (doc[fieldPath] as LexicalRichText | undefined)?.root as
-      | LexicalNodeLike
-      | undefined
+    const sourceRoot = (doc[fieldPath] as LexicalRichText | undefined)?.root
 
     if (!sourceRoot) {
       return doc
@@ -98,12 +70,13 @@ export const createStructureSyncAfterChangeHook = (
 
         const siblingRoot = (sibling[fieldPath] as LexicalRichText | undefined)?.root
         const syncedRoot = syncLexicalStructure(sourceRoot, siblingRoot)
-        const data = buildSiblingSyncData({
-          fieldPath,
-          sourceDoc: doc as Record<string, unknown>,
-          siblingDoc: sibling as Record<string, unknown>,
-          syncedRoot,
-        })
+        const data: Record<string, unknown> = {
+          [fieldPath]: { root: syncedRoot },
+        }
+
+        if (!sibling.title) {
+          data.title = doc.title
+        }
 
         await req.payload.update({
           collection: collection.slug,

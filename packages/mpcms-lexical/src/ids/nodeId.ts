@@ -9,7 +9,7 @@ export function readMpcmsId(node: LexicalNodeLike | undefined): string | undefin
 }
 
 /**
- * Persist the id only as Lexical node state `$.mpcmsId`.
+ * Write the id to Lexical node state `$.mpcmsId`.
  */
 export function writeMpcmsId(node: LexicalNodeLike, id: string): void {
   node.$ = { ...(node.$ ?? {}), mpcmsId: id }

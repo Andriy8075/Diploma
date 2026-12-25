@@ -246,6 +246,46 @@ export const createStructureSyncAfterChangeHook = (
       }
     }
 
-    return doc
+    req.locale = typeof requestLocale === 'string' ? requestLocale : req.locale
+
+    // Sibling writes bump the document updatedAt after this operation's own save.
+    // Payload's admin stale-data check compares the save response updatedAt with
+    // the database; returning the original doc makes the next edit look like
+    // another user modified the document.
+    try {
+      const refreshed = await req.payload.findByID({
+        collection: collection.slug,
+        id: doc.id,
+        locale: currentLocale,
+        depth: 0,
+        overrideAccess: true,
+        fallbackLocale: false,
+        req,
+      })
+
+      const nextDoc = {
+        ...doc,
+        updatedAt: refreshed?.updatedAt ?? doc.updatedAt,
+      }
+
+      if (currentLocale !== sourceLocale && refreshed) {
+        if (refreshed[fieldPath] != null) {
+          nextDoc[fieldPath] = refreshed[fieldPath]
+        }
+        for (const key of bootstrapLocalizedFields) {
+          if (key !== fieldPath && key in refreshed) {
+            nextDoc[key] = refreshed[key]
+          }
+        }
+      }
+
+      return nextDoc
+    } catch (error) {
+      req.payload.logger.error({
+        msg: '[mpcms] failed to refresh document after structure sync',
+        err: error,
+      })
+      return doc
+    }
   }
 }

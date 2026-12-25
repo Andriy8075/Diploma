@@ -192,6 +192,53 @@ describe('Pages structure sync', () => {
     expect(idsOf(pl)).toEqual(['only', 'new'])
   })
 
+  it('returns the post-sync updatedAt after create and update', async () => {
+    const slug = `sync-updated-at-${Date.now()}`
+    const created = await payload.create({
+      collection: 'pages',
+      locale: 'uk',
+      overrideAccess: true,
+      data: {
+        title: 'UpdatedAt UK',
+        slug,
+        content: richText([paragraph('only', 'Only')]),
+      },
+    })
+
+    const storedAfterCreate = await payload.findByID({
+      collection: 'pages',
+      id: created.id,
+      locale: 'uk',
+      depth: 0,
+      overrideAccess: true,
+      fallbackLocale: false,
+    })
+    expect(created.updatedAt).toBe(storedAfterCreate.updatedAt)
+
+    const updated = await payload.update({
+      collection: 'pages',
+      id: created.id,
+      locale: 'uk',
+      overrideAccess: true,
+      data: {
+        content: richText([
+          paragraph('only', 'Only'),
+          paragraph('new', 'New paragraph'),
+        ]),
+      },
+    })
+
+    const storedAfterUpdate = await payload.findByID({
+      collection: 'pages',
+      id: created.id,
+      locale: 'uk',
+      depth: 0,
+      overrideAccess: true,
+      fallbackLocale: false,
+    })
+    expect(updated.updatedAt).toBe(storedAfterUpdate.updatedAt)
+  })
+
   it('keeps english text when polish is saved without mpcmsIds', async () => {
     const slug = `sync-locale-text-${Date.now()}`
     const created = await payload.create({

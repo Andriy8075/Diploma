@@ -46,7 +46,7 @@ export const createEnsureIdsBeforeChangeHook = (
 export function buildSiblingSyncData(args: {
   fieldPath: string
   sourceDoc: Record<string, unknown>
-  siblingDoc: Record<string, unknown> | null | undefined
+  siblingDoc: Record<string, unknown>
   syncedRoot: LexicalNodeLike
 }): Record<string, unknown> {
   const { fieldPath, sourceDoc, siblingDoc, syncedRoot } = args
@@ -55,7 +55,7 @@ export function buildSiblingSyncData(args: {
     [fieldPath]: { root: syncedRoot },
   }
 
-  if (!siblingDoc?.title) {
+  if (!siblingDoc.title) {
     data.title = sourceDoc.title
   }
 
@@ -71,7 +71,7 @@ export const createStructureSyncAfterChangeHook = (
   const { fieldPath } = options
 
   return async ({ doc, req, collection, context }) => {
-    if (context?.mpcmsSkipStructureSync) return doc
+    if (context.mpcmsSkipStructureSync) return doc
 
     const localization = req.payload.config.localization as {
       locales: Array<{ code: string }>
@@ -94,7 +94,7 @@ export const createStructureSyncAfterChangeHook = (
           req,
         })
 
-        const syncedRoot = syncLexicalStructure(sourceRoot, richTextRoot(sibling?.[fieldPath]))
+        const syncedRoot = syncLexicalStructure(sourceRoot, richTextRoot(sibling[fieldPath]))
         const data = buildSiblingSyncData({
           fieldPath,
           sourceDoc: doc as Record<string, unknown>,
@@ -115,7 +115,6 @@ export const createStructureSyncAfterChangeHook = (
           },
           req,
         })
-        req.locale = currentLocale
       } catch (error) {
         req.payload.logger.error({
           msg: `[mpcms] structure sync failed for locale "${locale}"`,

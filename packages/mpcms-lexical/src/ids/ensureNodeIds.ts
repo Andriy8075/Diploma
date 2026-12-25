@@ -11,7 +11,6 @@ const BLOCK_LIKE_TYPES = new Set([
   'listitem',
   'upload',
   'relationship',
-  'block',
   'link',
   'autolink',
   'horizontalrule',
@@ -21,7 +20,7 @@ function shouldHaveId(node: LexicalNodeLike): boolean {
   if (node.type === 'text' || node.type === 'linebreak') {
     return false
   }
-  return BLOCK_LIKE_TYPES.has(node.type as string) || Boolean(node.children) || Boolean(node.fields)
+  return node.type === 'root' || BLOCK_LIKE_TYPES.has(node.type as string)
 }
 
 /**

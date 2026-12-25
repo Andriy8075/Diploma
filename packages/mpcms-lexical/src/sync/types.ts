@@ -5,8 +5,6 @@ export type LexicalNodeLike = {
     [key: string]: unknown
   }
   children?: LexicalNodeLike[]
-  fields?: Record<string, unknown>
-  text?: string
   [key: string]: unknown
 }
 

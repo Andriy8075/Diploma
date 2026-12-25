@@ -14,13 +14,12 @@ function collectUsedIds(node: LexicalNodeLike, used: Set<string> = new Set()): S
 
 function restoreWalk(
   incoming: LexicalNodeLike,
-  original: LexicalNodeLike | undefined,
+  original: LexicalNodeLike,
   usedIds: Set<string>,
 ): void {
   const incomingId = readMpcmsId(incoming)
   const originalId = readMpcmsId(original)
   if (
-    original &&
     !incomingId &&
     incoming.type === original.type &&
     originalId &&
@@ -30,7 +29,7 @@ function restoreWalk(
     usedIds.add(originalId)
   }
 
-  if (!Array.isArray(incoming.children) || !Array.isArray(original?.children)) {
+  if (!Array.isArray(incoming.children) || !Array.isArray(original.children)) {
     return
   }
 

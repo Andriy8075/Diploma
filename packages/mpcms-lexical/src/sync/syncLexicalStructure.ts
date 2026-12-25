@@ -1,4 +1,4 @@
-import { readMpcmsId, writeMpcmsId } from '../ids/nodeId.js'
+import { readMpcmsId } from '../ids/nodeId.js'
 import type { LexicalNodeLike } from './types.js'
 
 /**
@@ -11,7 +11,7 @@ export function syncLexicalStructure(
   target: LexicalNodeLike | null | undefined,
 ): LexicalNodeLike {
   const targetDoc: LexicalNodeLike = target
-    ? { ...target, children: [...(target.children ?? [])] }
+    ? { ...target, children: [...target.children!] }
     : {
         type: 'root',
         children: [],
@@ -22,18 +22,16 @@ export function syncLexicalStructure(
       }
 
   const targetById = new Map<string, LexicalNodeLike>()
-  for (const child of targetDoc.children ?? []) {
+  for (const child of targetDoc.children!) {
     targetById.set(readMpcmsId(child) as string, child)
   }
 
-  targetDoc.children = (source.children ?? []).map((sourceChild) => {
+  targetDoc.children = source.children!.map((sourceChild) => {
     const mpcmsId = readMpcmsId(sourceChild) as string
     const existing = targetById.get(mpcmsId)
     if (!existing) return structuredClone(sourceChild)
 
-    const next = { ...existing }
-    writeMpcmsId(next, mpcmsId)
-    return next
+    return { ...existing }
   })
 
   return targetDoc

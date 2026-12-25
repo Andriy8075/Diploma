@@ -11,19 +11,18 @@ function childrenOf(doc: LexicalNodeLike): LexicalNodeLike[] {
  * New nodes are cloned from the source locale.
  */
 export function syncLexicalStructure(
-  source: LexicalNodeLike | null | undefined,
+  source: LexicalNodeLike,
   target: LexicalNodeLike | null | undefined,
 ): LexicalNodeLike {
-  const sourceDoc = source ?? { type: 'root', children: [], version: 1 }
   const targetDoc: LexicalNodeLike = target
     ? { ...target, children: [...childrenOf(target)] }
     : {
         type: 'root',
         children: [],
-        direction: sourceDoc.direction ?? 'ltr',
-        format: sourceDoc.format ?? '',
-        indent: sourceDoc.indent ?? 0,
-        version: sourceDoc.version ?? 1,
+        direction: source.direction ?? 'ltr',
+        format: source.format ?? '',
+        indent: source.indent ?? 0,
+        version: source.version ?? 1,
       }
 
   const targetById = new Map<string, LexicalNodeLike>()
@@ -32,7 +31,7 @@ export function syncLexicalStructure(
     if (id) targetById.set(id, child)
   }
 
-  targetDoc.children = childrenOf(sourceDoc).map((sourceChild) => {
+  targetDoc.children = childrenOf(source).map((sourceChild) => {
     const mpcmsId = readMpcmsId(sourceChild)
     const existing = mpcmsId ? targetById.get(mpcmsId) : undefined
     if (!existing || !mpcmsId) return structuredClone(sourceChild)

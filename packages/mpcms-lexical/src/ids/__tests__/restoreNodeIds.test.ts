@@ -24,9 +24,9 @@ describe('restoreNodeIds', () => {
 
     const restored = restoreNodeIds(incoming, original)
     expect(readMpcmsId(restored)).toBe('root')
-    expect(readMpcmsId(restored?.children?.[0])).toBe('p1')
-    expect(readMpcmsId(restored?.children?.[1])).toBe('h1')
-    expect(restored?.children?.[0]?.children?.[0]?.text).toBe('Witaj PL')
+    expect(readMpcmsId(restored.children?.[0])).toBe('p1')
+    expect(readMpcmsId(restored.children?.[1])).toBe('h1')
+    expect(restored.children?.[0]?.children?.[0]?.text).toBe('Witaj PL')
   })
 
   it('does not steal an id that another incoming node already kept', () => {
@@ -40,8 +40,8 @@ describe('restoreNodeIds', () => {
     }
 
     const restored = restoreNodeIds(incoming, original)
-    expect(readMpcmsId(restored?.children?.[0])).toBeUndefined()
-    expect(readMpcmsId(restored?.children?.[1])).toBe('p1')
+    expect(readMpcmsId(restored.children?.[0])).toBeUndefined()
+    expect(readMpcmsId(restored.children?.[1])).toBe('p1')
   })
 
   it('restores ids stored in Lexical node state', () => {
@@ -61,8 +61,8 @@ describe('restoreNodeIds', () => {
     }
 
     const restored = restoreNodeIds(incoming, original)
-    expect(readMpcmsId(restored?.children?.[0])).toBe('p1')
-    expect(restored?.children?.[0]?.$).toEqual({ mpcmsId: 'p1' })
-    expect(restored?.children?.[0]?.children?.[0]?.text).toBe('Witaj PL')
+    expect(readMpcmsId(restored.children?.[0])).toBe('p1')
+    expect(restored.children?.[0]?.$).toEqual({ mpcmsId: 'p1' })
+    expect(restored.children?.[0]?.children?.[0]?.text).toBe('Witaj PL')
   })
 })

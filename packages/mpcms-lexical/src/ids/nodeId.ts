@@ -14,8 +14,9 @@ function stateBag(node: LexicalNodeLike): NodeStateBag | null {
 /**
  * Read a stable node id from Lexical node state `$.mpcmsId`.
  */
-export function readMpcmsId(node: LexicalNodeLike | null | undefined): string | undefined {
-  const id = stateBag(node ?? {})?.mpcmsId
+export function readMpcmsId(node: LexicalNodeLike | undefined): string | undefined {
+  if (!node) return undefined
+  const id = stateBag(node)?.mpcmsId
   return typeof id === 'string' && id.length > 0 ? id : undefined
 }
 

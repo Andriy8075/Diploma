@@ -1,8 +1,7 @@
 import type { LexicalNodeLike } from '../sync/types.js'
 import { readMpcmsId, writeMpcmsId } from './nodeId.js'
 
-function collectUsedIds(node: LexicalNodeLike | null | undefined, used: Set<string> = new Set()): Set<string> {
-  if (!node) return used
+function collectUsedIds(node: LexicalNodeLike, used: Set<string> = new Set()): Set<string> {
   const id = readMpcmsId(node)
   if (id) used.add(id)
   if (Array.isArray(node.children)) {
@@ -48,10 +47,9 @@ function restoreWalk(
  * not already used.
  */
 export function restoreNodeIds(
-  incoming: LexicalNodeLike | null | undefined,
-  original: LexicalNodeLike | null | undefined,
-): LexicalNodeLike | null {
-  if (!incoming) return null
+  incoming: LexicalNodeLike,
+  original: LexicalNodeLike | undefined,
+): LexicalNodeLike {
   if (!original) return incoming
 
   const restored = structuredClone(incoming)

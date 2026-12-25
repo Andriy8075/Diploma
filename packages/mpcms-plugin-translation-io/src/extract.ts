@@ -1,5 +1,5 @@
 import { hashText } from './hash.js'
-import type { TranslationStatus, TranslationUnit } from './types.js'
+import type { TranslationUnit } from './types.js'
 
 type LexicalNode = {
   type?: string
@@ -37,13 +37,6 @@ function walkLexical(
       walkLexical(child, fieldPath, emit)
     }
   }
-}
-
-function statusFor(sourceText: string, text: string, sourceHash: string): TranslationStatus {
-  if (!text) return 'untranslated'
-  if (hashText(sourceText) !== sourceHash && text === sourceText) return 'outdated'
-  if (text === sourceText) return 'untranslated'
-  return 'translated'
 }
 
 export function extractTranslatableUnits(args: {
@@ -95,7 +88,7 @@ export function extractTranslatableUnits(args: {
             sourceText: text,
             text: locale === primaryLocale ? text : '',
             sourceHash,
-            status: statusFor(text, locale === primaryLocale ? text : '', sourceHash),
+            status: 'untranslated',
           })
         }
       })

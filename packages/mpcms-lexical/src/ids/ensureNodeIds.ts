@@ -18,7 +18,7 @@ const BLOCK_LIKE_TYPES = new Set([
 ])
 
 function shouldHaveId(node: LexicalNodeLike): boolean {
-  if (!node || typeof node !== 'object' || typeof node.type !== 'string') {
+  if (typeof node.type !== 'string') {
     return false
   }
   if (node.type === 'text' || node.type === 'linebreak') {
@@ -31,9 +31,7 @@ function shouldHaveId(node: LexicalNodeLike): boolean {
  * Walk a Lexical JSON tree and assign stable IDs to block-like nodes.
  * Existing IDs are preserved in `$.mpcmsId`.
  */
-export function ensureNodeIds(root: LexicalNodeLike | null | undefined): LexicalNodeLike | null {
-  if (!root) return null
-
+export function ensureNodeIds(root: LexicalNodeLike): LexicalNodeLike {
   const visit = (node: LexicalNodeLike): LexicalNodeLike => {
     const next: LexicalNodeLike = { ...node }
 

@@ -31,7 +31,6 @@ export const createEnsureIdsBeforeChangeHook = (
 
     const restored = restoreNodeIds(root, richTextRoot(originalDoc?.[fieldPath]))
     const withIds = ensureNodeIds(restored)
-    if (!withIds) return data
 
     return {
       ...data,

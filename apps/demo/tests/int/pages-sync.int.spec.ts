@@ -374,4 +374,67 @@ describe('Pages structure sync', () => {
     expect((pl as any).content.root.children[0].children[0].text).toBe('Witaj PL')
     expect(idsOf(en)).toEqual(idsOf(pl))
   })
+
+  it('creates a page with only a slug and no title or content', async () => {
+    const slug = `empty-fields-${Date.now()}`
+    const doc = await payload.create({
+      collection: 'pages',
+      locale: 'uk',
+      overrideAccess: true,
+      data: {
+        slug,
+      },
+    })
+
+    expect(doc.id).toBeDefined()
+    expect(doc.slug).toBe(slug)
+    expect(doc.title).toBeFalsy()
+    expect(doc.content).toBeFalsy()
+  })
+
+  it('saves empty title and empty rich text from the editor default', async () => {
+    const slug = `empty-editor-${Date.now()}`
+    const doc = await payload.create({
+      collection: 'pages',
+      locale: 'uk',
+      overrideAccess: true,
+      data: {
+        title: '',
+        slug,
+        content: {
+          root: {
+            type: 'root',
+            children: [
+              {
+                type: 'paragraph',
+                children: [
+                  {
+                    type: 'text',
+                    detail: 0,
+                    format: 0,
+                    mode: 'normal',
+                    style: '',
+                    text: '',
+                    version: 1,
+                  },
+                ],
+                direction: null,
+                format: '',
+                indent: 0,
+                version: 1,
+              },
+            ],
+            direction: null,
+            format: '',
+            indent: 0,
+            version: 1,
+          },
+        },
+      },
+    })
+
+    expect(doc.id).toBeDefined()
+    expect(doc.title).toBeFalsy()
+    expect(doc.content?.root?.children?.length).toBeGreaterThan(0)
+  })
 })

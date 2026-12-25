@@ -171,9 +171,9 @@ export interface Media {
  */
 export interface Page {
   id: string;
-  title: string;
+  title?: string | null;
   slug: string;
-  content: {
+  content?: {
     root: {
       type: string;
       children: {
@@ -187,7 +187,7 @@ export interface Page {
       version: number;
     };
     [k: string]: unknown;
-  };
+  } | null;
   updatedAt: string;
   createdAt: string;
 }

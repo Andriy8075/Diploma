@@ -57,7 +57,7 @@ export default async function PageBySlug({ params, searchParams }: Args) {
         </span>
       </p>
       <h1>{page.title}</h1>
-      <RichText data={page.content} />
+      {page.content ? <RichText data={page.content} /> : null}
     </article>
   )
 }

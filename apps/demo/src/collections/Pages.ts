@@ -23,7 +23,6 @@ export const Pages: CollectionConfig = {
       name: 'title',
       type: 'text',
       localized: true,
-      required: true,
     },
     {
       name: 'slug',
@@ -39,7 +38,6 @@ export const Pages: CollectionConfig = {
       type: 'richText',
       localized: true,
       editor: lexicalEditor(),
-      required: true,
     },
   ],
 }

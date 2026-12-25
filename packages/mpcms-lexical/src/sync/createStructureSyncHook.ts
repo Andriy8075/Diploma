@@ -22,11 +22,15 @@ export const createEnsureIdsBeforeChangeHook = (
     req.context = { ...req.context, mpcmsOperationLocale: req.locale }
 
     const contextFromData = data[fieldPath] as LexicalRichText | undefined
-    const newRoot = contextFromData?.root as LexicalNodeLike
+    const newRoot = contextFromData?.root as LexicalNodeLike | undefined
+
+    if (!newRoot) {
+      return data
+    }
 
     const contextFromOriginalDoc = originalDoc?.[fieldPath] as LexicalRichText | undefined
-    const originalRoot = contextFromOriginalDoc?.root as LexicalNodeLike
-    
+    const originalRoot = contextFromOriginalDoc?.root as LexicalNodeLike | undefined
+
     const restored = restoreNodeIds(newRoot, originalRoot)
     const withIds = ensureNodeIds(restored)
 
@@ -79,7 +83,13 @@ export const createStructureSyncAfterChangeHook = (
     }
     const locales = localization.locales.map((locale) => locale.code)
     const currentLocale = req.context.mpcmsOperationLocale as string
-    const sourceRoot = (doc[fieldPath] as LexicalRichText | undefined)?.root as LexicalNodeLike
+    const sourceRoot = (doc[fieldPath] as LexicalRichText | undefined)?.root as
+      | LexicalNodeLike
+      | undefined
+
+    if (!sourceRoot) {
+      return doc
+    }
 
     for (const locale of locales) {
       if (locale === currentLocale) continue

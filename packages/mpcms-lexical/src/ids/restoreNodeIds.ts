@@ -19,10 +19,6 @@ function restoreWalk(
   usedIds: Set<string>,
 ): void {
   const incomingId = readMpcmsId(incoming)
-  if (incomingId) {
-    writeMpcmsId(incoming, incomingId)
-  }
-
   const originalId = readMpcmsId(original)
   if (
     original &&
@@ -41,7 +37,7 @@ function restoreWalk(
 
   const limit = Math.min(incoming.children.length, original.children.length)
   for (let index = 0; index < limit; index += 1) {
-    restoreWalk(incoming.children[index] as LexicalNodeLike, original.children[index], usedIds)
+    restoreWalk(incoming.children[index], original.children[index], usedIds)
   }
 }
 

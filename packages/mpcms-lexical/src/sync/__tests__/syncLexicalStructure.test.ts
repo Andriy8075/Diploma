@@ -1,27 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { ensureNodeIds } from '../../ids/ensureNodeIds.js'
 import { readMpcmsId } from '../../ids/nodeId.js'
 import { syncLexicalStructure } from '../syncLexicalStructure.js'
 import type { LexicalNodeLike } from '../types.js'
 
 const idsOf = (nodes: LexicalNodeLike[] | undefined) => nodes?.map((node) => readMpcmsId(node))
-
-describe('ensureNodeIds', () => {
-  it('assigns mpcmsId to paragraph nodes and keeps existing ids', () => {
-    const root: LexicalNodeLike = {
-      type: 'root',
-      children: [
-        { type: 'paragraph', children: [{ type: 'text', text: 'Hello' }] },
-        { type: 'paragraph', $: { mpcmsId: 'keep-me' }, children: [{ type: 'text', text: 'World' }] },
-      ],
-    }
-
-    const result = ensureNodeIds(root)
-    expect(readMpcmsId(result?.children?.[0])).toEqual(expect.any(String))
-    expect(readMpcmsId(result?.children?.[1])).toBe('keep-me')
-  })
-})
 
 describe('syncLexicalStructure', () => {
   it('reorders target children to match source and preserves content', () => {

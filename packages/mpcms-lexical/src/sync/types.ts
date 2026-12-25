@@ -9,3 +9,7 @@ export type LexicalNodeLike = {
   text?: string
   [key: string]: unknown
 }
+
+export type LexicalRichText = {
+  root?: LexicalNodeLike
+}

@@ -3,11 +3,15 @@ import type { CollectionAfterChangeHook, CollectionBeforeChangeHook } from 'payl
 import { ensureNodeIds } from '../ids/ensureNodeIds.js'
 import { restoreNodeIds } from '../ids/restoreNodeIds.js'
 import { syncLexicalStructure } from './syncLexicalStructure.js'
-import type { LexicalNodeLike } from './types.js'
+import type { LexicalNodeLike, LexicalRichText } from './types.js'
 
 export type StructureSyncHookOptions = {
   /** Dot path to the localized richText field, e.g. `content` */
   fieldPath: string
+}
+
+function richTextRoot(value: unknown): LexicalNodeLike | undefined {
+  return (value as LexicalRichText | undefined)?.root
 }
 
 /**
@@ -22,12 +26,13 @@ export const createEnsureIdsBeforeChangeHook = (
     const operationLocale = req.locale
     req.context = { ...req.context, mpcmsOperationLocale: operationLocale }
 
-    const root = (data[fieldPath] as { root?: LexicalNodeLike } | undefined)?.root
+    const root = richTextRoot(data[fieldPath])
     if (!root) return data
 
-    const previousRoot = (originalDoc?.[fieldPath] as { root?: LexicalNodeLike } | undefined)?.root
-    const restored = restoreNodeIds(root, previousRoot) as LexicalNodeLike
-    const withIds = ensureNodeIds(restored) as LexicalNodeLike
+    const restored = restoreNodeIds(root, richTextRoot(originalDoc?.[fieldPath]))
+    const withIds = ensureNodeIds(restored)
+    if (!withIds) return data
+
     return {
       ...data,
       [fieldPath]: { root: withIds },
@@ -86,14 +91,14 @@ export const createStructureSyncAfterChangeHook = (
     )
     const defaultLocale = localization.defaultLocale
     const capturedLocale = req.context?.mpcmsOperationLocale
-    const requestLocale =
-      typeof capturedLocale === 'string' && capturedLocale !== 'all'
-        ? capturedLocale
-        : req.locale
+    const operationLocale =
+      typeof capturedLocale === 'string' && capturedLocale !== 'all' ? capturedLocale : req.locale
     const currentLocale =
-      typeof requestLocale === 'string' && requestLocale !== 'all' ? requestLocale : defaultLocale
+      typeof operationLocale === 'string' && operationLocale !== 'all'
+        ? operationLocale
+        : defaultLocale
 
-    const sourceRoot = (doc?.[fieldPath] as { root?: LexicalNodeLike } | undefined)?.root
+    const sourceRoot = richTextRoot(doc?.[fieldPath])
     if (!sourceRoot) return doc
 
     for (const locale of locales) {
@@ -110,8 +115,7 @@ export const createStructureSyncAfterChangeHook = (
           req,
         })
 
-        const siblingRoot = (sibling?.[fieldPath] as { root?: LexicalNodeLike } | undefined)?.root
-        const syncedRoot = syncLexicalStructure(sourceRoot, siblingRoot)
+        const syncedRoot = syncLexicalStructure(sourceRoot, richTextRoot(sibling?.[fieldPath]))
         const data = buildSiblingSyncData({
           fieldPath,
           sourceDoc: doc as Record<string, unknown>,
@@ -132,7 +136,7 @@ export const createStructureSyncAfterChangeHook = (
           },
           req,
         })
-        req.locale = typeof requestLocale === 'string' ? requestLocale : req.locale
+        req.locale = typeof operationLocale === 'string' ? operationLocale : req.locale
       } catch (error) {
         req.payload.logger.error({
           msg: `[mpcms] structure sync failed for locale "${locale}"`,
@@ -142,7 +146,7 @@ export const createStructureSyncAfterChangeHook = (
       }
     }
 
-    req.locale = typeof requestLocale === 'string' ? requestLocale : req.locale
+    req.locale = typeof operationLocale === 'string' ? operationLocale : req.locale
 
     // Sibling writes bump the document updatedAt after this operation's own save.
     // Payload's admin stale-data check compares the save response updatedAt with

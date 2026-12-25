@@ -1,18 +1,8 @@
-import { normalizeNodeIds, readMpcmsId, writeMpcmsId } from '../ids/nodeId.js'
+import { readMpcmsId, writeMpcmsId } from '../ids/nodeId.js'
 import type { LexicalNodeLike } from './types.js'
 
-function getBlockChildren(doc: LexicalNodeLike): LexicalNodeLike[] {
+function childrenOf(doc: LexicalNodeLike): LexicalNodeLike[] {
   return Array.isArray(doc.children) ? doc.children : []
-}
-
-function cloneNode(node: LexicalNodeLike): LexicalNodeLike {
-  return normalizeNodeIds(structuredClone(node)) as LexicalNodeLike
-}
-
-function stampId(node: LexicalNodeLike, mpcmsId: string): LexicalNodeLike {
-  const next = { ...node }
-  writeMpcmsId(next, mpcmsId)
-  return next
 }
 
 /**
@@ -26,7 +16,7 @@ export function syncLexicalStructure(
 ): LexicalNodeLike {
   const sourceDoc = source ?? { type: 'root', children: [], version: 1 }
   const targetDoc: LexicalNodeLike = target
-    ? { ...target, children: Array.isArray(target.children) ? [...target.children] : [] }
+    ? { ...target, children: [...childrenOf(target)] }
     : {
         type: 'root',
         children: [],
@@ -36,17 +26,21 @@ export function syncLexicalStructure(
         version: sourceDoc.version ?? 1,
       }
 
-  const sourceChildren = getBlockChildren(sourceDoc)
   const targetById = new Map<string, LexicalNodeLike>()
-  for (const child of getBlockChildren(targetDoc)) {
-    targetById.set(readMpcmsId(child) as string, child)
+  for (const child of childrenOf(targetDoc)) {
+    const id = readMpcmsId(child)
+    if (id) targetById.set(id, child)
   }
 
-  targetDoc.children = sourceChildren.map((sourceChild) => {
-    const mpcmsId = readMpcmsId(sourceChild) as string
-    const existing = targetById.get(mpcmsId)
-    return existing ? stampId(existing, mpcmsId) : cloneNode(sourceChild)
+  targetDoc.children = childrenOf(sourceDoc).map((sourceChild) => {
+    const mpcmsId = readMpcmsId(sourceChild)
+    const existing = mpcmsId ? targetById.get(mpcmsId) : undefined
+    if (!existing || !mpcmsId) return structuredClone(sourceChild)
+
+    const next = { ...existing }
+    writeMpcmsId(next, mpcmsId)
+    return next
   })
 
-  return normalizeNodeIds(targetDoc) as LexicalNodeLike
+  return targetDoc
 }

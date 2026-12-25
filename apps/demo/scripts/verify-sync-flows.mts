@@ -7,14 +7,14 @@ import config from '../src/payload.config.ts'
 
 const paragraph = (mpcmsId: string, text: string) => ({
   type: 'paragraph',
-  mpcmsId,
+  $: { mpcmsId },
   version: 1,
   children: [{ type: 'text', text, version: 1 }],
 })
 
 const upload = (mpcmsId: string, id: number | string) => ({
   type: 'upload',
-  mpcmsId,
+  $: { mpcmsId },
   version: 1,
   relationTo: 'media',
   value: id,
@@ -33,7 +33,7 @@ const richText = (children: any[]) => ({
 })
 
 function ids(doc: any) {
-  return (doc?.content?.root?.children ?? []).map((c: any) => c.mpcmsId).filter(Boolean)
+  return (doc?.content?.root?.children ?? []).map((c: any) => c?.$?.mpcmsId).filter(Boolean)
 }
 
 async function load(payload: any, id: any, locale: string) {
@@ -110,7 +110,7 @@ async function main() {
   })
   const enAfterReorder = await load(payload, created.id, 'en')
   console.log('AFTER_REORDER en', ids(enAfterReorder))
-  if (JSON.stringify(ids(enAfterReorder)) !== JSON.stringify(reordered.map((c) => c.mpcmsId))) {
+  if (JSON.stringify(ids(enAfterReorder)) !== JSON.stringify(reordered.map((c) => c.$?.mpcmsId))) {
     throw new Error('reorder not mirrored')
   }
 
@@ -125,7 +125,7 @@ async function main() {
   })
   const deAfterDelete = await load(payload, created.id, 'de')
   console.log('AFTER_DELETE de', ids(deAfterDelete))
-  if (JSON.stringify(ids(deAfterDelete)) !== JSON.stringify(afterDelete.map((c) => c.mpcmsId))) {
+  if (JSON.stringify(ids(deAfterDelete)) !== JSON.stringify(afterDelete.map((c) => c.$?.mpcmsId))) {
     throw new Error('delete not mirrored')
   }
 
@@ -140,7 +140,7 @@ async function main() {
   })
   const plAfterAdd = await load(payload, created.id, 'pl')
   console.log('AFTER_ADD pl', ids(plAfterAdd))
-  if (JSON.stringify(ids(plAfterAdd)) !== JSON.stringify(afterAdd.map((c) => c.mpcmsId))) {
+  if (JSON.stringify(ids(plAfterAdd)) !== JSON.stringify(afterAdd.map((c) => c.$?.mpcmsId))) {
     throw new Error('add not mirrored')
   }
 

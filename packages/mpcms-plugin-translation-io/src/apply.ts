@@ -4,7 +4,6 @@ import type { TranslationUnit } from './types.js'
 
 type LexicalNode = {
   type?: string
-  mpcmsId?: string
   $?: { mpcmsId?: unknown }
   text?: string
   children?: LexicalNode[]
@@ -14,7 +13,6 @@ type LexicalNode = {
 function readNodeId(node: LexicalNode): string | undefined {
   const nested = node.$?.mpcmsId
   if (typeof nested === 'string' && nested.length > 0) return nested
-  if (typeof node.mpcmsId === 'string' && node.mpcmsId.length > 0) return node.mpcmsId
   return undefined
 }
 

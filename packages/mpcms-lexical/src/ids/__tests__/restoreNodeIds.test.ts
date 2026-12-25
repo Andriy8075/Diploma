@@ -26,8 +26,8 @@ describe('restoreNodeIds', () => {
     expect(readMpcmsId(restored)).toBe('root')
     expect(readMpcmsId(restored?.children?.[0])).toBe('p1')
     expect(readMpcmsId(restored?.children?.[1])).toBe('h1')
-    expect(restored?.mpcmsId).toBeUndefined()
-    expect(restored?.children?.[0]?.mpcmsId).toBeUndefined()
+    expect(restored).not.toHaveProperty('mpcmsId')
+    expect(restored?.children?.[0]).not.toHaveProperty('mpcmsId')
     expect(restored?.children?.[0]?.children?.[0]?.text).toBe('Witaj PL')
   })
 
@@ -64,12 +64,12 @@ describe('restoreNodeIds', () => {
 
     const restored = restoreNodeIds(incoming, original)
     expect(readMpcmsId(restored?.children?.[0])).toBe('p1')
-    expect(restored?.children?.[0]?.mpcmsId).toBeUndefined()
+    expect(restored?.children?.[0]).not.toHaveProperty('mpcmsId')
     expect(restored?.children?.[0]?.$).toEqual({ mpcmsId: 'p1' })
     expect(restored?.children?.[0]?.children?.[0]?.text).toBe('Witaj PL')
   })
 
-  it('moves a legacy top-level id into node state', () => {
+  it('ignores a parent-level mpcmsId on incoming and original nodes', () => {
     const original: LexicalNodeLike = {
       type: 'root',
       children: [{ type: 'paragraph', mpcmsId: 'old', children: [{ type: 'text', text: 'Hello EN' }] }],
@@ -80,8 +80,6 @@ describe('restoreNodeIds', () => {
     }
 
     const restored = restoreNodeIds(incoming, original)
-    expect(readMpcmsId(restored?.children?.[0])).toBe('kept')
-    expect(restored?.children?.[0]?.mpcmsId).toBeUndefined()
-    expect(restored?.children?.[0]?.$).toEqual({ mpcmsId: 'kept' })
+    expect(readMpcmsId(restored?.children?.[0])).toBeUndefined()
   })
 })

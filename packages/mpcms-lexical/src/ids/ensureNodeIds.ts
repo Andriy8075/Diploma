@@ -29,7 +29,7 @@ function shouldHaveId(node: LexicalNodeLike): boolean {
 
 /**
  * Walk a Lexical JSON tree and assign stable IDs to block-like nodes.
- * Existing IDs are preserved in `$.mpcmsId`. A legacy top-level `mpcmsId` is moved there.
+ * Existing IDs are preserved in `$.mpcmsId`.
  */
 export function ensureNodeIds(root: LexicalNodeLike | null | undefined): LexicalNodeLike | null {
   const normalized = normalizeNodeIds(root)

@@ -45,7 +45,7 @@ async function main() {
         fallbackLocale: false,
       })
       const root = (d as any).content?.root
-      const ids = root?.children?.map((c: any) => c.mpcmsId) ?? []
+      const ids = root?.children?.map((c: any) => c?.$?.mpcmsId) ?? []
       console.log(locale, { title: (d as any).title, ids })
     }
   } catch (err: any) {

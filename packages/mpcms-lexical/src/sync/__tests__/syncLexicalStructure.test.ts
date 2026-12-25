@@ -13,14 +13,14 @@ describe('ensureNodeIds', () => {
       type: 'root',
       children: [
         { type: 'paragraph', children: [{ type: 'text', text: 'Hello' }] },
-        { type: 'paragraph', mpcmsId: 'keep-me', children: [{ type: 'text', text: 'World' }] },
+        { type: 'paragraph', $: { mpcmsId: 'keep-me' }, children: [{ type: 'text', text: 'World' }] },
       ],
     }
 
     const result = ensureNodeIds(root)
     expect(readMpcmsId(result?.children?.[0])).toEqual(expect.any(String))
     expect(readMpcmsId(result?.children?.[1])).toBe('keep-me')
-    expect(result?.children?.[1]?.mpcmsId).toBeUndefined()
+    expect(result?.children?.[1]).not.toHaveProperty('mpcmsId')
   })
 })
 
@@ -29,23 +29,23 @@ describe('syncLexicalStructure', () => {
     const source: LexicalNodeLike = {
       type: 'root',
       children: [
-        { type: 'paragraph', mpcmsId: 'a', children: [{ type: 'text', text: 'UK A' }] },
-        { type: 'paragraph', mpcmsId: 'b', children: [{ type: 'text', text: 'UK B' }] },
+        { type: 'paragraph', $: { mpcmsId: 'a' }, children: [{ type: 'text', text: 'UK A' }] },
+        { type: 'paragraph', $: { mpcmsId: 'b' }, children: [{ type: 'text', text: 'UK B' }] },
       ],
     }
 
     const target: LexicalNodeLike = {
       type: 'root',
       children: [
-        { type: 'paragraph', mpcmsId: 'b', children: [{ type: 'text', text: 'EN B' }] },
-        { type: 'paragraph', mpcmsId: 'a', children: [{ type: 'text', text: 'EN A' }] },
+        { type: 'paragraph', $: { mpcmsId: 'b' }, children: [{ type: 'text', text: 'EN B' }] },
+        { type: 'paragraph', $: { mpcmsId: 'a' }, children: [{ type: 'text', text: 'EN A' }] },
       ],
     }
 
     const synced = syncLexicalStructure(source, target)
 
     expect(idsOf(synced.children)).toEqual(['a', 'b'])
-    expect(synced.children?.every((child) => child.mpcmsId === undefined)).toBe(true)
+    expect(synced.children?.every((child) => !('mpcmsId' in child))).toBe(true)
     expect((synced.children?.[0] as LexicalNodeLike).children?.[0]).toMatchObject({ text: 'EN A' })
     expect((synced.children?.[1] as LexicalNodeLike).children?.[0]).toMatchObject({ text: 'EN B' })
   })
@@ -54,16 +54,16 @@ describe('syncLexicalStructure', () => {
     const source: LexicalNodeLike = {
       type: 'root',
       children: [
-        { type: 'paragraph', mpcmsId: 'a', children: [{ type: 'text', text: 'UK A' }] },
-        { type: 'quote', mpcmsId: 'c', children: [{ type: 'text', text: 'UK C' }] },
+        { type: 'paragraph', $: { mpcmsId: 'a' }, children: [{ type: 'text', text: 'UK A' }] },
+        { type: 'quote', $: { mpcmsId: 'c' }, children: [{ type: 'text', text: 'UK C' }] },
       ],
     }
 
     const target: LexicalNodeLike = {
       type: 'root',
       children: [
-        { type: 'paragraph', mpcmsId: 'a', children: [{ type: 'text', text: 'EN A' }] },
-        { type: 'paragraph', mpcmsId: 'gone', children: [{ type: 'text', text: 'EN gone' }] },
+        { type: 'paragraph', $: { mpcmsId: 'a' }, children: [{ type: 'text', text: 'EN A' }] },
+        { type: 'paragraph', $: { mpcmsId: 'gone' }, children: [{ type: 'text', text: 'EN gone' }] },
       ],
     }
 
@@ -80,15 +80,15 @@ describe('syncLexicalStructure', () => {
       type: 'root',
       version: 1,
       children: [
-        { type: 'paragraph', mpcmsId: 'a', children: [{ type: 'text', text: 'UK A', version: 1 }] },
-        { type: 'paragraph', mpcmsId: 'b', children: [{ type: 'text', text: 'UK B', version: 1 }] },
+        { type: 'paragraph', $: { mpcmsId: 'a' }, children: [{ type: 'text', text: 'UK A', version: 1 }] },
+        { type: 'paragraph', $: { mpcmsId: 'b' }, children: [{ type: 'text', text: 'UK B', version: 1 }] },
       ],
     }
 
     const synced = syncLexicalStructure(source, null)
 
     expect(idsOf(synced.children)).toEqual(['a', 'b'])
-    expect(synced.children?.every((child) => child.mpcmsId === undefined)).toBe(true)
+    expect(synced.children?.every((child) => !('mpcmsId' in child))).toBe(true)
     expect((synced.children?.[0] as LexicalNodeLike).children?.[0]).toMatchObject({ text: 'UK A' })
     expect((synced.children?.[1] as LexicalNodeLike).children?.[0]).toMatchObject({ text: 'UK B' })
   })

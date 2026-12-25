@@ -6,7 +6,7 @@ import type { LexicalNodeLike } from '../types.js'
 describe('buildSiblingSyncData', () => {
   const syncedRoot: LexicalNodeLike = {
     type: 'root',
-    children: [{ type: 'paragraph', mpcmsId: 'a', children: [{ type: 'text', text: 'x' }] }],
+    children: [{ type: 'paragraph', $: { mpcmsId: 'a' }, children: [{ type: 'text', text: 'x' }] }],
   }
 
   it('bootstraps empty title from source', () => {

@@ -4,34 +4,36 @@ import { normalizeNodeIds } from '../nodeId.js'
 import type { LexicalNodeLike } from '../../sync/types.js'
 
 describe('normalizeNodeIds', () => {
-  it('moves a top-level id into node state and removes the outer field', () => {
+  it('keeps ids in node state and drops a parent-level mpcmsId', () => {
     const root: LexicalNodeLike = {
       type: 'root',
-      mpcmsId: 'root',
+      $: { mpcmsId: 'root' },
+      mpcmsId: 'ignored-root',
       children: [
         {
           type: 'paragraph',
-          mpcmsId: 'p1',
+          $: { mpcmsId: 'p1' },
+          mpcmsId: 'ignored-p1',
           children: [{ type: 'text', text: 'Hello' }],
         },
       ],
     }
-
     const normalized = normalizeNodeIds(root)
-    expect(normalized?.mpcmsId).toBeUndefined()
+
+    expect(normalized).not.toHaveProperty('mpcmsId')
     expect(normalized?.$).toEqual({ mpcmsId: 'root' })
-    expect(normalized?.children?.[0]?.mpcmsId).toBeUndefined()
+    expect(normalized?.children?.[0]).not.toHaveProperty('mpcmsId')
     expect(normalized?.children?.[0]?.$).toEqual({ mpcmsId: 'p1' })
   })
 
-  it('keeps the node-state id when both copies exist', () => {
-    const normalized = normalizeNodeIds({
+  it('does not copy a parent-level mpcmsId into node state', () => {
+    const paragraph: LexicalNodeLike = {
       type: 'paragraph',
       mpcmsId: 'outer',
-      $: { mpcmsId: 'inner' },
-    })
+    }
+    const normalized = normalizeNodeIds(paragraph)
 
-    expect(normalized?.mpcmsId).toBeUndefined()
-    expect(normalized?.$).toEqual({ mpcmsId: 'inner' })
+    expect(normalized).not.toHaveProperty('mpcmsId')
+    expect(normalized?.$).toBeUndefined()
   })
 })

@@ -16,19 +16,15 @@ function asId(value: unknown): string | undefined {
 }
 
 /**
- * Read a stable node id from Lexical node state.
- * A top-level `mpcmsId` is accepted only as legacy input and is not written back.
+ * Read a stable node id from Lexical node state `$.mpcmsId`.
  */
 export function readMpcmsId(node: LexicalNodeLike | null | undefined): string | undefined {
   if (!node) return undefined
-  const nested = asId(stateBag(node)?.mpcmsId)
-  if (nested) return nested
-  return asId(node.mpcmsId)
+  return asId(stateBag(node)?.mpcmsId)
 }
 
 /**
  * Persist the id only as Lexical node state `$.mpcmsId`.
- * The admin editor keeps unused node state and drops a top-level `mpcmsId`.
  */
 export function writeMpcmsId(node: LexicalNodeLike, id: string): void {
   const previous = stateBag(node) ?? {}
@@ -37,8 +33,7 @@ export function writeMpcmsId(node: LexicalNodeLike, id: string): void {
 }
 
 /**
- * Move every node id into `$.mpcmsId` and remove the top-level field.
- * Nodes without an id are left unchanged, apart from dropping an empty top-level field.
+ * Keep every node id in `$.mpcmsId` and drop a parent-level `mpcmsId` if present.
  */
 export function normalizeNodeIds<T extends LexicalNodeLike>(
   node: T | null | undefined,

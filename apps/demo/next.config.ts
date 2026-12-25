@@ -1,7 +1,13 @@
 import { withPayload } from '@payloadcms/next/withPayload'
 import type { NextConfig } from 'next'
+import path from 'path'
+import { fileURLToPath } from 'url'
+
+const filename = fileURLToPath(import.meta.url)
+const dirname = path.dirname(filename)
 
 const nextConfig: NextConfig = {
+  agentRules: false,
   images: {
     localPatterns: [
       {
@@ -17,6 +23,9 @@ const nextConfig: NextConfig = {
     }
 
     return webpackConfig
+  },
+  turbopack: {
+    root: path.resolve(dirname, '../..'),
   },
   transpilePackages: [
     '@mpcms/lexical',

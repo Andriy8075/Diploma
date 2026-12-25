@@ -19,16 +19,12 @@ export function buildStructureSkeleton(doc: LexicalNodeLike | null | undefined):
   return getBlockChildren(doc)
     .map((node, index) => {
       const mpcmsId = readMpcmsId(node)
-      if (!mpcmsId || typeof node.type !== 'string') {
-        return null
-      }
       return {
         mpcmsId,
         type: node.type,
         path: [index],
       } satisfies StructureSkeletonItem
     })
-    .filter((item): item is StructureSkeletonItem => item !== null)
 }
 
 function emptyNodeOfType(type: string, mpcmsId: string): LexicalNodeLike {
@@ -75,6 +71,11 @@ export function syncLexicalStructure(
   source: LexicalNodeLike | null | undefined,
   target: LexicalNodeLike | null | undefined,
 ): SyncResult {
+  console.log('syncLexicalStructure')
+  console.log('source')
+  console.dir(source, { depth: 5 })
+  console.log('target')
+  console.dir(target, { depth: 5 })
   const sourceDoc = source ?? { type: 'root', children: [], version: 1 }
   const targetDoc: LexicalNodeLike = target
     ? { ...target, children: Array.isArray(target.children) ? [...target.children] : [] }

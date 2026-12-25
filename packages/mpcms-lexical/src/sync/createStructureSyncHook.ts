@@ -10,10 +10,6 @@ export type StructureSyncHookOptions = {
   fieldPath: string
 }
 
-function richTextRoot(value: unknown): LexicalNodeLike | undefined {
-  return (value as LexicalRichText | undefined)?.root
-}
-
 /**
  * Ensures mpcmsIds on the incoming localized rich text before save.
  */
@@ -25,8 +21,9 @@ export const createEnsureIdsBeforeChangeHook = (
   return async ({ data, originalDoc, req }) => {
     req.context = { ...req.context, mpcmsOperationLocale: req.locale }
 
-    const root = richTextRoot(data[fieldPath]) as LexicalNodeLike
-    const restored = restoreNodeIds(root, richTextRoot(originalDoc?.[fieldPath]))
+    const root = (data[fieldPath] as LexicalRichText | undefined)?.root as LexicalNodeLike
+    const originalRoot = (originalDoc?.[fieldPath] as LexicalRichText | undefined)?.root
+    const restored = restoreNodeIds(root, originalRoot)
     const withIds = ensureNodeIds(restored)
 
     return {
@@ -78,7 +75,7 @@ export const createStructureSyncAfterChangeHook = (
     }
     const locales = localization.locales.map((locale) => locale.code)
     const currentLocale = req.context.mpcmsOperationLocale as string
-    const sourceRoot = richTextRoot(doc[fieldPath]) as LexicalNodeLike
+    const sourceRoot = (doc[fieldPath] as LexicalRichText | undefined)?.root as LexicalNodeLike
 
     for (const locale of locales) {
       if (locale === currentLocale) continue
@@ -94,7 +91,8 @@ export const createStructureSyncAfterChangeHook = (
           req,
         })
 
-        const syncedRoot = syncLexicalStructure(sourceRoot, richTextRoot(sibling[fieldPath]))
+        const siblingRoot = (sibling[fieldPath] as LexicalRichText | undefined)?.root
+        const syncedRoot = syncLexicalStructure(sourceRoot, siblingRoot)
         const data = buildSiblingSyncData({
           fieldPath,
           sourceDoc: doc as Record<string, unknown>,

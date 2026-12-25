@@ -25,7 +25,7 @@ describe('buildSiblingSyncData', () => {
     const data = buildSiblingSyncData({
       fieldPath: 'content',
       sourceDoc: { title: 'UK Title' },
-      siblingDoc: { title: 'EN Title' },
+      siblingDoc: { title: 'EN Title', content: { root: syncedRoot } },
       syncedRoot,
     })
 

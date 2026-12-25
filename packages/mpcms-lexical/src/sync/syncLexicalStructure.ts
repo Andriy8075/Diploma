@@ -1,10 +1,6 @@
 import { readMpcmsId, writeMpcmsId } from '../ids/nodeId.js'
 import type { LexicalNodeLike } from './types.js'
 
-function childrenOf(doc: LexicalNodeLike): LexicalNodeLike[] {
-  return Array.isArray(doc.children) ? doc.children : []
-}
-
 /**
  * Apply source locale structure onto a target locale document.
  * Preserves localized content for nodes that already exist (matched by mpcmsId).
@@ -15,26 +11,25 @@ export function syncLexicalStructure(
   target: LexicalNodeLike | null | undefined,
 ): LexicalNodeLike {
   const targetDoc: LexicalNodeLike = target
-    ? { ...target, children: [...childrenOf(target)] }
+    ? { ...target, children: [...(target.children ?? [])] }
     : {
         type: 'root',
         children: [],
-        direction: source.direction ?? 'ltr',
-        format: source.format ?? '',
-        indent: source.indent ?? 0,
-        version: source.version ?? 1,
+        direction: source.direction,
+        format: source.format,
+        indent: source.indent,
+        version: source.version,
       }
 
   const targetById = new Map<string, LexicalNodeLike>()
-  for (const child of childrenOf(targetDoc)) {
-    const id = readMpcmsId(child)
-    if (id) targetById.set(id, child)
+  for (const child of targetDoc.children ?? []) {
+    targetById.set(readMpcmsId(child) as string, child)
   }
 
-  targetDoc.children = childrenOf(source).map((sourceChild) => {
-    const mpcmsId = readMpcmsId(sourceChild)
-    const existing = mpcmsId ? targetById.get(mpcmsId) : undefined
-    if (!existing || !mpcmsId) return structuredClone(sourceChild)
+  targetDoc.children = (source.children ?? []).map((sourceChild) => {
+    const mpcmsId = readMpcmsId(sourceChild) as string
+    const existing = targetById.get(mpcmsId)
+    if (!existing) return structuredClone(sourceChild)
 
     const next = { ...existing }
     writeMpcmsId(next, mpcmsId)

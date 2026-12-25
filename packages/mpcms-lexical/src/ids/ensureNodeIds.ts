@@ -18,13 +18,10 @@ const BLOCK_LIKE_TYPES = new Set([
 ])
 
 function shouldHaveId(node: LexicalNodeLike): boolean {
-  if (typeof node.type !== 'string') {
-    return false
-  }
   if (node.type === 'text' || node.type === 'linebreak') {
     return false
   }
-  return BLOCK_LIKE_TYPES.has(node.type) || Boolean(node.children) || Boolean(node.fields)
+  return BLOCK_LIKE_TYPES.has(node.type as string) || Boolean(node.children) || Boolean(node.fields)
 }
 
 /**

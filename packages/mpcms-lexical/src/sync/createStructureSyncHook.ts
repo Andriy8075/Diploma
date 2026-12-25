@@ -16,13 +16,6 @@ function getLexicalRoot(value: unknown): LexicalNodeLike | null {
   return maybe.root ?? (value as LexicalNodeLike)
 }
 
-function withRoot(value: unknown, root: LexicalNodeLike): unknown {
-  if (value && typeof value === 'object' && 'root' in (value as object)) {
-    return { ...(value as object), root }
-  }
-  return { root }
-}
-
 function isEmptyScalar(value: unknown): boolean {
   return value == null || value === ''
 }
@@ -36,8 +29,6 @@ export const createEnsureIdsBeforeChangeHook = (
   const { fieldPath } = options
 
   return async ({ data, originalDoc, req }) => {
-    // Sibling locale writes later rewrite req.locale. Capture the locale of this
-    // save so the after-change hook still knows which locale the editor submitted.
     const operationLocale = req.locale
     req.context = { ...req.context, mpcmsOperationLocale: operationLocale }
 
@@ -48,10 +39,9 @@ export const createEnsureIdsBeforeChangeHook = (
     const previousRoot = getLexicalRoot(originalDoc?.[fieldPath])
     const restored = restoreNodeIds(root, previousRoot) as LexicalNodeLike
     const withIds = ensureNodeIds(restored) as LexicalNodeLike
-
     return {
       ...data,
-      [fieldPath]: withRoot(current, withIds),
+      [fieldPath]: { root: withIds },
     }
   }
 }
@@ -72,7 +62,7 @@ export function buildSiblingSyncData(args: {
   const { fieldPath, sourceDoc, siblingDoc, syncedRoot } = args
 
   const data: Record<string, unknown> = {
-    [fieldPath]: withRoot(siblingDoc?.[fieldPath], syncedRoot),
+    [fieldPath]: { root: syncedRoot },
   }
 
   const sourceTitle = sourceDoc.title

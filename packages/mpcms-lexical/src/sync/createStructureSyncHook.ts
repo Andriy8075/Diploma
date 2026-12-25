@@ -1,7 +1,6 @@
 import type { CollectionAfterChangeHook, CollectionBeforeChangeHook } from 'payload'
 
 import { ensureNodeIds } from '../ids/ensureNodeIds.js'
-import { restoreNodeIds } from '../ids/restoreNodeIds.js'
 import { syncLexicalStructure } from './syncLexicalStructure.js'
 import type { LexicalNodeLike, LexicalRichText } from './types.js'
 
@@ -18,27 +17,17 @@ export const createEnsureIdsBeforeChangeHook = (
 ): CollectionBeforeChangeHook => {
   const { fieldPath } = options
 
-  return async ({ data, originalDoc, req }) => {
+  return async ({ data, req }) => {
     req.context = { ...req.context, mpcmsOperationLocale: req.locale }
 
-    const contextFromData = data[fieldPath] as LexicalRichText | undefined
-    if (!contextFromData) {
+    const field = data[fieldPath] as LexicalRichText | undefined
+    if (!field?.root) {
       return data
     }
-    const newRoot = contextFromData.root as LexicalNodeLike
-
-    const contextFromOriginalDoc = originalDoc[fieldPath] as LexicalRichText | undefined
-    if (!contextFromOriginalDoc) {
-      return data
-    }
-    const originalRoot = contextFromOriginalDoc.root as LexicalNodeLike
-
-    const restored = restoreNodeIds(newRoot, originalRoot)
-    const withIds = ensureNodeIds(restored)
 
     return {
       ...data,
-      [fieldPath]: { root: withIds },
+      [fieldPath]: { root: ensureNodeIds(field.root) },
     }
   }
 }

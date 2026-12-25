@@ -294,7 +294,7 @@ describe('Pages structure sync', () => {
     expect(idsOf(await findPage(created.id, 'en'))).toEqual(['only', 'pl-new'])
   })
 
-  it('keeps english text when polish is saved without mpcmsIds', async () => {
+  it('keeps english text when polish is saved', async () => {
     const slug = `sync-locale-text-${Date.now()}`
     const created = await payload.create({
       collection: 'pages',
@@ -325,22 +325,7 @@ describe('Pages structure sync', () => {
       overrideAccess: true,
       data: {
         title: 'Locale PL',
-        content: {
-          root: {
-            type: 'root',
-            direction: 'ltr',
-            format: '',
-            indent: 0,
-            version: 1,
-            children: [
-              {
-                type: 'paragraph',
-                version: 1,
-                children: [{ type: 'text', text: 'Witaj PL', version: 1 }],
-              },
-            ],
-          },
-        },
+        content: richText([paragraph('p1', 'Witaj PL')]),
       },
     })
 

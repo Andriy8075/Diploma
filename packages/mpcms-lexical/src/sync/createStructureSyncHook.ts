@@ -21,9 +21,13 @@ export const createEnsureIdsBeforeChangeHook = (
   return async ({ data, originalDoc, req }) => {
     req.context = { ...req.context, mpcmsOperationLocale: req.locale }
 
-    const root = (data[fieldPath] as LexicalRichText | undefined)?.root as LexicalNodeLike
-    const originalRoot = (originalDoc?.[fieldPath] as LexicalRichText | undefined)?.root
-    const restored = restoreNodeIds(root, originalRoot)
+    const contextFromData = data[fieldPath] as LexicalRichText | undefined
+    const newRoot = contextFromData?.root as LexicalNodeLike
+
+    const contextFromOriginalDoc = originalDoc?.[fieldPath] as LexicalRichText | undefined
+    const originalRoot = contextFromOriginalDoc?.root as LexicalNodeLike
+    
+    const restored = restoreNodeIds(newRoot, originalRoot)
     const withIds = ensureNodeIds(restored)
 
     return {

@@ -1,7 +1,6 @@
 import type { CollectionAfterChangeHook, CollectionBeforeChangeHook } from 'payload'
 
 import { ensureNodeIds } from '../ids/ensureNodeIds.js'
-import { treeHasMpcmsIds } from '../ids/nodeId.js'
 import { restoreNodeIds } from '../ids/restoreNodeIds.js'
 import { syncLexicalStructure } from './syncLexicalStructure.js'
 import type { LexicalNodeLike } from './types.js'
@@ -28,40 +27,6 @@ function isEmptyScalar(value: unknown): boolean {
   return value == null || value === ''
 }
 
-async function findIdSourceRoot(args: {
-  collectionSlug: string
-  fieldPath: string
-  id: number | string
-  req: Parameters<CollectionBeforeChangeHook>[0]['req']
-}): Promise<LexicalNodeLike | null> {
-  const { collectionSlug, fieldPath, id, req } = args
-  const localization = req.payload.config.localization
-  if (!localization) return null
-
-  const locales = localization.locales.map((locale) =>
-    typeof locale === 'string' ? locale : locale.code,
-  )
-
-  for (const locale of locales) {
-    try {
-      const sibling = await req.payload.findByID({
-        collection: collectionSlug,
-        id,
-        locale,
-        depth: 0,
-        overrideAccess: true,
-        fallbackLocale: false,
-      })
-      const root = getLexicalRoot(sibling?.[fieldPath])
-      if (root && treeHasMpcmsIds(root)) return root
-    } catch {
-      // A locale may not be readable yet; keep looking.
-    }
-  }
-
-  return null
-}
-
 /**
  * Ensures mpcmsIds on the incoming localized rich text before save.
  */
@@ -70,31 +35,19 @@ export const createEnsureIdsBeforeChangeHook = (
 ): CollectionBeforeChangeHook => {
   const { fieldPath } = options
 
-  return async ({ data, originalDoc, req, collection }) => {
-    if (!data || !(fieldPath in data)) return data
-    // Nested local API calls can rewrite req.locale. Capture the locale of this save
-    // before any lookup so field hooks still write the locale the editor submitted.
+  return async ({ data, originalDoc, req }) => {
+    // Sibling locale writes later rewrite req.locale. Capture the locale of this
+    // save so the after-change hook still knows which locale the editor submitted.
     const operationLocale = req.locale
-    req.context = { ...(req.context ?? {}), mpcmsOperationLocale: operationLocale }
+    req.context = { ...req.context, mpcmsOperationLocale: operationLocale }
 
     const current = data[fieldPath]
     const root = getLexicalRoot(current)
     if (!root) return data
 
-    let previousRoot = getLexicalRoot(originalDoc?.[fieldPath])
-    if ((!previousRoot || !treeHasMpcmsIds(previousRoot)) && originalDoc?.id != null) {
-      previousRoot =
-        (await findIdSourceRoot({
-          collectionSlug: collection.slug,
-          fieldPath,
-          id: originalDoc.id,
-          req,
-        })) ?? previousRoot
-    }
-
+    const previousRoot = getLexicalRoot(originalDoc?.[fieldPath])
     const restored = restoreNodeIds(root, previousRoot) as LexicalNodeLike
     const withIds = ensureNodeIds(restored) as LexicalNodeLike
-    req.locale = operationLocale
 
     return {
       ...data,

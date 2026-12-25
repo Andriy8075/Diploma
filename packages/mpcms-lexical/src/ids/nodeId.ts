@@ -63,10 +63,3 @@ export function normalizeNodeIds<T extends LexicalNodeLike>(
 
   return visit(node) as T
 }
-
-export function treeHasMpcmsIds(node: LexicalNodeLike | null | undefined): boolean {
-  if (!node) return false
-  if (readMpcmsId(node)) return true
-  if (!Array.isArray(node.children)) return false
-  return node.children.some((child) => treeHasMpcmsIds(child))
-}

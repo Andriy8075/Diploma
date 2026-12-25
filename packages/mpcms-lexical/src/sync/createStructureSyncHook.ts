@@ -10,16 +10,6 @@ export type StructureSyncHookOptions = {
   fieldPath: string
 }
 
-function getLexicalRoot(value: unknown): LexicalNodeLike | null {
-  if (!value || typeof value !== 'object') return null
-  const maybe = value as { root?: LexicalNodeLike }
-  return maybe.root ?? (value as LexicalNodeLike)
-}
-
-function isEmptyScalar(value: unknown): boolean {
-  return value == null || value === ''
-}
-
 /**
  * Ensures mpcmsIds on the incoming localized rich text before save.
  */
@@ -32,11 +22,10 @@ export const createEnsureIdsBeforeChangeHook = (
     const operationLocale = req.locale
     req.context = { ...req.context, mpcmsOperationLocale: operationLocale }
 
-    const current = data[fieldPath]
-    const root = getLexicalRoot(current)
+    const root = (data[fieldPath] as { root?: LexicalNodeLike } | undefined)?.root
     if (!root) return data
 
-    const previousRoot = getLexicalRoot(originalDoc?.[fieldPath])
+    const previousRoot = (originalDoc?.[fieldPath] as { root?: LexicalNodeLike } | undefined)?.root
     const restored = restoreNodeIds(root, previousRoot) as LexicalNodeLike
     const withIds = ensureNodeIds(restored) as LexicalNodeLike
     return {
@@ -66,7 +55,12 @@ export function buildSiblingSyncData(args: {
   }
 
   const sourceTitle = sourceDoc.title
-  if (typeof sourceTitle === 'string' && sourceTitle.length > 0 && isEmptyScalar(siblingDoc?.title)) {
+  const siblingTitle = siblingDoc?.title
+  if (
+    typeof sourceTitle === 'string' &&
+    sourceTitle.length > 0 &&
+    (siblingTitle == null || siblingTitle === '')
+  ) {
     data.title = sourceTitle
   }
 
@@ -99,7 +93,7 @@ export const createStructureSyncAfterChangeHook = (
     const currentLocale =
       typeof requestLocale === 'string' && requestLocale !== 'all' ? requestLocale : defaultLocale
 
-    const sourceRoot = getLexicalRoot(doc?.[fieldPath])
+    const sourceRoot = (doc?.[fieldPath] as { root?: LexicalNodeLike } | undefined)?.root
     if (!sourceRoot) return doc
 
     for (const locale of locales) {
@@ -116,7 +110,8 @@ export const createStructureSyncAfterChangeHook = (
           req,
         })
 
-        const syncedRoot = syncLexicalStructure(sourceRoot, getLexicalRoot(sibling?.[fieldPath]))
+        const siblingRoot = (sibling?.[fieldPath] as { root?: LexicalNodeLike } | undefined)?.root
+        const syncedRoot = syncLexicalStructure(sourceRoot, siblingRoot)
         const data = buildSiblingSyncData({
           fieldPath,
           sourceDoc: doc as Record<string, unknown>,

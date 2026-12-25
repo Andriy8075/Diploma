@@ -5,10 +5,6 @@ function getBlockChildren(doc: LexicalNodeLike): LexicalNodeLike[] {
   return Array.isArray(doc.children) ? doc.children : []
 }
 
-function mpcmsIdOf(node: LexicalNodeLike): string {
-  return readMpcmsId(node) as string
-}
-
 function cloneNode(node: LexicalNodeLike): LexicalNodeLike {
   return normalizeNodeIds(structuredClone(node)) as LexicalNodeLike
 }
@@ -43,11 +39,11 @@ export function syncLexicalStructure(
   const sourceChildren = getBlockChildren(sourceDoc)
   const targetById = new Map<string, LexicalNodeLike>()
   for (const child of getBlockChildren(targetDoc)) {
-    targetById.set(mpcmsIdOf(child), child)
+    targetById.set(readMpcmsId(child) as string, child)
   }
 
   targetDoc.children = sourceChildren.map((sourceChild) => {
-    const mpcmsId = mpcmsIdOf(sourceChild)
+    const mpcmsId = readMpcmsId(sourceChild) as string
     const existing = targetById.get(mpcmsId)
     return existing ? stampId(existing, mpcmsId) : cloneNode(sourceChild)
   })

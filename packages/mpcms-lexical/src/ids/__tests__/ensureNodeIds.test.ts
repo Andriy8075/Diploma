@@ -13,7 +13,6 @@ describe('ensureNodeIds', () => {
     const once = ensureNodeIds(root)
     const twice = ensureNodeIds(once)
     expect(readMpcmsId(twice?.children?.[0])).toBe('stable')
-    expect(twice?.children?.[0]).not.toHaveProperty('mpcmsId')
     expect(twice?.children?.[0]?.$).toEqual({ mpcmsId: 'stable' })
   })
 
@@ -33,11 +32,9 @@ describe('ensureNodeIds', () => {
     const result = ensureNodeIds(root)
     const paragraph = result?.children?.[0]
     expect(readMpcmsId(paragraph)).toEqual(expect.any(String))
-    expect(paragraph).not.toHaveProperty('mpcmsId')
     expect(paragraph?.$).toEqual({ mpcmsId: readMpcmsId(paragraph) })
-    expect(paragraph?.children?.[0]).not.toHaveProperty('mpcmsId')
     expect(paragraph?.children?.[0]?.$).toBeUndefined()
-    expect(paragraph?.children?.[1]).not.toHaveProperty('mpcmsId')
+    expect(paragraph?.children?.[1]?.$).toBeUndefined()
   })
 
   it('assigns ids inside nested lists', () => {
@@ -59,8 +56,6 @@ describe('ensureNodeIds', () => {
     const result = ensureNodeIds(root)
     expect(readMpcmsId(result?.children?.[0])).toEqual(expect.any(String))
     expect(readMpcmsId(result?.children?.[0]?.children?.[0])).toEqual(expect.any(String))
-    expect(result?.children?.[0]).not.toHaveProperty('mpcmsId')
-    expect(result?.children?.[0]?.children?.[0]).not.toHaveProperty('mpcmsId')
   })
 
   it('returns null for null input', () => {

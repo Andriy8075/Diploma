@@ -29,11 +29,10 @@ export function readMpcmsId(node: LexicalNodeLike | null | undefined): string | 
 export function writeMpcmsId(node: LexicalNodeLike, id: string): void {
   const previous = stateBag(node) ?? {}
   node.$ = { ...previous, mpcmsId: id }
-  delete node.mpcmsId
 }
 
 /**
- * Keep every node id in `$.mpcmsId` and drop a parent-level `mpcmsId` if present.
+ * Walk the tree and keep every existing id in `$.mpcmsId`.
  */
 export function normalizeNodeIds<T extends LexicalNodeLike>(
   node: T | null | undefined,
@@ -45,8 +44,6 @@ export function normalizeNodeIds<T extends LexicalNodeLike>(
     const id = readMpcmsId(next)
     if (id) {
       writeMpcmsId(next, id)
-    } else if ('mpcmsId' in next) {
-      delete next.mpcmsId
     }
 
     if (Array.isArray(next.children)) {

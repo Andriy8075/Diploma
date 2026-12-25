@@ -6,10 +6,9 @@ Diploma project: multilingual support for Payload CMS, focused on a Lexical rich
 
 ```
 apps/demo              Payload + Next.js demo (uk, en, de, pl)
-packages/mpcms-lexical  Localized Lexical editor (core)
+packages/mpcms-lexical  Node IDs and structure sync
 packages/mpcms-plugin-translation-io  Export/import for translators
 packages/mpcms-locale-hierarchy       Locale fallback helpers
-packages/mpcms-cli     Init localization defaults
 docs/thesis            Thesis materials
 ```
 
@@ -33,7 +32,6 @@ pnpm dev
 | `@mpcms/lexical` | Node IDs + structure sync between locales |
 | `@mpcms/plugin-translation-io` | JSON export/import for translators |
 | `@mpcms/locale-hierarchy` | Fallback chain helpers |
-| `@mpcms/cli` | `mpcms init` localization snippet |
 
 ### Tests
 
@@ -45,4 +43,3 @@ pnpm --filter @mpcms/demo test:int
 ```
 
 Admin smoke login (local): `admin@mpcms.local` / `mpcms-admin-123` (created by `apps/demo/scripts/ensure-admin.mts`).
-

@@ -42,9 +42,8 @@ describe('syncLexicalStructure', () => {
       ],
     }
 
-    const { target: synced, reordered } = syncLexicalStructure(source, target)
+    const synced = syncLexicalStructure(source, target)
 
-    expect(reordered).toBe(true)
     expect(idsOf(synced.children)).toEqual(['a', 'b'])
     expect(synced.children?.every((child) => child.mpcmsId === undefined)).toBe(true)
     expect((synced.children?.[0] as LexicalNodeLike).children?.[0]).toMatchObject({ text: 'EN A' })
@@ -68,39 +67,12 @@ describe('syncLexicalStructure', () => {
       ],
     }
 
-    const { target: synced, added, removed } = syncLexicalStructure(source, target)
+    const synced = syncLexicalStructure(source, target)
 
-    expect(removed).toEqual(['gone'])
-    expect(added).toEqual(['c'])
     expect(idsOf(synced.children)).toEqual(['a', 'c'])
     expect(synced.children?.[1]?.type).toBe('quote')
-    // Existing EN content preserved; new node cloned from source
     expect((synced.children?.[0] as LexicalNodeLike).children?.[0]).toMatchObject({ text: 'EN A' })
     expect((synced.children?.[1] as LexicalNodeLike).children?.[0]).toMatchObject({ text: 'UK C' })
-  })
-
-  it('keeps existing target text when the editor stripped mpcmsIds', () => {
-    const source: LexicalNodeLike = {
-      type: 'root',
-      children: [
-        { type: 'paragraph', mpcmsId: 'a', children: [{ type: 'text', text: 'Witaj PL' }] },
-        { type: 'heading', mpcmsId: 'h', tag: 'h2', children: [{ type: 'text', text: 'Naglowek PL' }] },
-      ],
-    }
-
-    const target: LexicalNodeLike = {
-      type: 'root',
-      children: [
-        { type: 'paragraph', children: [{ type: 'text', text: 'Hello EN' }] },
-        { type: 'heading', tag: 'h2', children: [{ type: 'text', text: 'Heading EN' }] },
-      ],
-    }
-
-    const { target: synced } = syncLexicalStructure(source, target)
-
-    expect((synced.children?.[0] as LexicalNodeLike).children?.[0]).toMatchObject({ text: 'Hello EN' })
-    expect((synced.children?.[1] as LexicalNodeLike).children?.[0]).toMatchObject({ text: 'Heading EN' })
-    expect(idsOf(synced.children)).toEqual(['a', 'h'])
   })
 
   it('clones full source tree when target is empty', () => {
@@ -113,9 +85,8 @@ describe('syncLexicalStructure', () => {
       ],
     }
 
-    const { target: synced, added } = syncLexicalStructure(source, null)
+    const synced = syncLexicalStructure(source, null)
 
-    expect(added).toEqual(['a', 'b'])
     expect(idsOf(synced.children)).toEqual(['a', 'b'])
     expect(synced.children?.every((child) => child.mpcmsId === undefined)).toBe(true)
     expect((synced.children?.[0] as LexicalNodeLike).children?.[0]).toMatchObject({ text: 'UK A' })

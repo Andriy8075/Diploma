@@ -9,13 +9,6 @@ import type { LexicalNodeLike } from './types.js'
 export type StructureSyncHookOptions = {
   /** Dot path to the localized richText field, e.g. `content` */
   fieldPath: string
-  syncSource?: 'edited' | 'primary'
-  /**
-   * Localized scalar fields that must be present on sibling locales when
-   * structure is first propagated (Payload validates `required` per locale).
-   * Defaults to `['title']`.
-   */
-  bootstrapLocalizedFields?: string[]
 }
 
 function getLexicalRoot(value: unknown): LexicalNodeLike | null {
@@ -90,18 +83,18 @@ export const createEnsureIdsBeforeChangeHook = (
 
     let previousRoot = getLexicalRoot(originalDoc?.[fieldPath])
     if ((!previousRoot || !treeHasMpcmsIds(previousRoot)) && originalDoc?.id != null) {
-      previousRoot = (await findIdSourceRoot({
-        collectionSlug: collection.slug,
-        fieldPath,
-        id: originalDoc.id,
-        req,
-      })) ?? previousRoot
+      previousRoot =
+        (await findIdSourceRoot({
+          collectionSlug: collection.slug,
+          fieldPath,
+          id: originalDoc.id,
+          req,
+        })) ?? previousRoot
     }
 
-    const restored = restoreNodeIds(root, previousRoot) ?? root
-    const withIds = ensureNodeIds(restored)
+    const restored = restoreNodeIds(root, previousRoot) as LexicalNodeLike
+    const withIds = ensureNodeIds(restored) as LexicalNodeLike
     req.locale = operationLocale
-    if (!withIds) return data
 
     return {
       ...data,
@@ -112,7 +105,7 @@ export const createEnsureIdsBeforeChangeHook = (
 
 /**
  * Build update payload for a sibling locale: synced rich text + bootstrap
- * required localized scalars when the sibling has no own value yet.
+ * title when the sibling has no own value yet.
  *
  * Uses `fallbackLocale: false` semantics: callers should pass sibling docs
  * fetched without fallback so empty titles are detectable.
@@ -122,27 +115,16 @@ export function buildSiblingSyncData(args: {
   sourceDoc: Record<string, unknown>
   siblingDoc: Record<string, unknown> | null | undefined
   syncedRoot: LexicalNodeLike
-  bootstrapLocalizedFields?: string[]
 }): Record<string, unknown> {
-  const {
-    fieldPath,
-    sourceDoc,
-    siblingDoc,
-    syncedRoot,
-    bootstrapLocalizedFields = ['title'],
-  } = args
+  const { fieldPath, sourceDoc, siblingDoc, syncedRoot } = args
 
   const data: Record<string, unknown> = {
     [fieldPath]: withRoot(siblingDoc?.[fieldPath], syncedRoot),
   }
 
-  for (const key of bootstrapLocalizedFields) {
-    if (key === fieldPath) continue
-    const sourceVal = sourceDoc[key]
-    const siblingVal = siblingDoc?.[key]
-    if (typeof sourceVal === 'string' && sourceVal.length > 0 && isEmptyScalar(siblingVal)) {
-      data[key] = sourceVal
-    }
+  const sourceTitle = sourceDoc.title
+  if (typeof sourceTitle === 'string' && sourceTitle.length > 0 && isEmptyScalar(siblingDoc?.title)) {
+    data.title = sourceTitle
   }
 
   return data
@@ -154,11 +136,7 @@ export function buildSiblingSyncData(args: {
 export const createStructureSyncAfterChangeHook = (
   options: StructureSyncHookOptions,
 ): CollectionAfterChangeHook => {
-  const {
-    fieldPath,
-    syncSource = 'edited',
-    bootstrapLocalizedFields = ['title'],
-  } = options
+  const { fieldPath } = options
 
   return async ({ doc, req, collection, context }) => {
     if (context?.mpcmsSkipStructureSync) return doc
@@ -177,50 +155,30 @@ export const createStructureSyncAfterChangeHook = (
         : req.locale
     const currentLocale =
       typeof requestLocale === 'string' && requestLocale !== 'all' ? requestLocale : defaultLocale
-    const sourceLocale = syncSource === 'primary' ? defaultLocale : currentLocale
 
-    const sourceDoc =
-      sourceLocale === currentLocale
-        ? doc
-        : await req.payload.findByID({
-            collection: collection.slug,
-            id: doc.id,
-            locale: sourceLocale,
-            depth: 0,
-            overrideAccess: true,
-            fallbackLocale: false,
-            req,
-          })
-
-    const sourceRoot = getLexicalRoot(sourceDoc?.[fieldPath])
+    const sourceRoot = getLexicalRoot(doc?.[fieldPath])
     if (!sourceRoot) return doc
 
     for (const locale of locales) {
-      if (locale === sourceLocale) continue
+      if (locale === currentLocale) continue
 
       try {
-        const sibling =
-          locale === currentLocale
-            ? doc
-            : await req.payload.findByID({
-                collection: collection.slug,
-                id: doc.id,
-                locale,
-                depth: 0,
-                overrideAccess: true,
-                fallbackLocale: false,
-                req,
-              })
+        const sibling = await req.payload.findByID({
+          collection: collection.slug,
+          id: doc.id,
+          locale,
+          depth: 0,
+          overrideAccess: true,
+          fallbackLocale: false,
+          req,
+        })
 
-        const targetRoot = getLexicalRoot(sibling?.[fieldPath])
-        const { target } = syncLexicalStructure(sourceRoot, targetRoot)
-
+        const syncedRoot = syncLexicalStructure(sourceRoot, getLexicalRoot(sibling?.[fieldPath]))
         const data = buildSiblingSyncData({
           fieldPath,
-          sourceDoc: sourceDoc as Record<string, unknown>,
+          sourceDoc: doc as Record<string, unknown>,
           siblingDoc: sibling as Record<string, unknown>,
-          syncedRoot: target,
-          bootstrapLocalizedFields,
+          syncedRoot,
         })
 
         await req.payload.update({
@@ -263,23 +221,10 @@ export const createStructureSyncAfterChangeHook = (
         req,
       })
 
-      const nextDoc = {
+      return {
         ...doc,
         updatedAt: refreshed?.updatedAt ?? doc.updatedAt,
       }
-
-      if (currentLocale !== sourceLocale && refreshed) {
-        if (refreshed[fieldPath] != null) {
-          nextDoc[fieldPath] = refreshed[fieldPath]
-        }
-        for (const key of bootstrapLocalizedFields) {
-          if (key !== fieldPath && key in refreshed) {
-            nextDoc[key] = refreshed[key]
-          }
-        }
-      }
-
-      return nextDoc
     } catch (error) {
       req.payload.logger.error({
         msg: '[mpcms] failed to refresh document after structure sync',

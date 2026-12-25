@@ -4,9 +4,6 @@ import { extractTranslatableUnits } from './extract.js'
 import { applyTranslationUnits } from './apply.js'
 import type { TranslationExportFile, TranslationUnit } from './types.js'
 
-export type { TranslationExportFile, TranslationUnit }
-export { extractTranslatableUnits, applyTranslationUnits }
-
 export type TranslationIoPluginOptions = {
   /**
    * Collection slugs included in export/import.
@@ -16,8 +13,7 @@ export type TranslationIoPluginOptions = {
 }
 
 /**
- * Payload plugin skeleton for translation export/import.
- * Endpoints and admin UI are expanded in E4; core extract/apply is usable now.
+ * Payload plugin for translation export/import.
  */
 export const translationIoPlugin =
   (options: TranslationIoPluginOptions = {}): Plugin =>

@@ -15,16 +15,8 @@ export const Pages: CollectionConfig = {
     read: () => true,
   },
   hooks: {
-    beforeChange: [
-      createEnsureIdsBeforeChangeHook({ fieldPath: 'content', syncSource: 'edited' }),
-    ],
-    afterChange: [
-      createStructureSyncAfterChangeHook({
-        fieldPath: 'content',
-        syncSource: 'edited',
-        bootstrapLocalizedFields: ['title'],
-      }),
-    ],
+    beforeChange: [createEnsureIdsBeforeChangeHook({ fieldPath: 'content' })],
+    afterChange: [createStructureSyncAfterChangeHook({ fieldPath: 'content' })],
   },
   fields: [
     {

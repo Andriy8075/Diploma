@@ -90,19 +90,6 @@ importers:
         specifier: 3.1.4
         version: 3.1.4(@types/debug@4.1.13)(@types/node@22.20.7)(happy-dom@20.14.6)(jsdom@26.1.0)(sass@1.77.4)(tsx@4.19.4)
 
-  packages/mpcms-cli:
-    dependencies:
-      '@mpcms/locale-hierarchy':
-        specifier: workspace:*
-        version: link:../mpcms-locale-hierarchy
-    devDependencies:
-      '@types/node':
-        specifier: ^22.15.21
-        version: 22.20.7
-      typescript:
-        specifier: 5.7.3
-        version: 5.7.3
-
   packages/mpcms-lexical:
     devDependencies:
       payload:

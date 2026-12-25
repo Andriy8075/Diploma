@@ -11,17 +11,3 @@ export type LexicalNodeLike = {
   text?: string
   [key: string]: unknown
 }
-
-export type StructureSkeletonItem = {
-  mpcmsId: string
-  type: string
-  /** Index path among siblings for nested support later */
-  path: number[]
-}
-
-export type SyncResult = {
-  target: LexicalNodeLike
-  added: string[]
-  removed: string[]
-  reordered: boolean
-}

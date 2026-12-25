@@ -1,4 +1,3 @@
-import { filterNodesByLocale } from '@mpcms/lexical'
 import { RichText } from '@payloadcms/richtext-lexical/react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -41,10 +40,6 @@ export default async function PageBySlug({ params, searchParams }: Args) {
     notFound()
   }
 
-  const filteredRoot = page.content?.root
-    ? filterNodesByLocale(page.content.root, locale)
-    : null
-
   return (
     <article className="page">
       <p className="page__nav">
@@ -62,14 +57,7 @@ export default async function PageBySlug({ params, searchParams }: Args) {
         </span>
       </p>
       <h1>{page.title}</h1>
-      {filteredRoot ? (
-        <RichText
-          data={{
-            ...page.content,
-            root: filteredRoot,
-          }}
-        />
-      ) : null}
+      {page.content ? <RichText data={page.content} /> : null}
     </article>
   )
 }

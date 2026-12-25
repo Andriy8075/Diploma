@@ -15,7 +15,6 @@ describe('buildSiblingSyncData', () => {
       sourceDoc: { title: 'UK Title', content: { root: syncedRoot } },
       siblingDoc: { title: '', content: null },
       syncedRoot,
-      bootstrapLocalizedFields: ['title'],
     })
 
     expect(data.title).toBe('UK Title')
@@ -28,7 +27,6 @@ describe('buildSiblingSyncData', () => {
       sourceDoc: { title: 'UK Title' },
       siblingDoc: { title: 'EN Title' },
       syncedRoot,
-      bootstrapLocalizedFields: ['title'],
     })
 
     expect(data.title).toBeUndefined()

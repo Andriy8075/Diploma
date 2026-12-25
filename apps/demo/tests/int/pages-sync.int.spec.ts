@@ -29,6 +29,38 @@ function idsOf(doc: any): string[] {
     .filter(Boolean)
 }
 
+const locales = ['uk', 'en', 'de', 'pl'] as const
+
+async function findPage(id: number | string, locale: (typeof locales)[number]) {
+  return payload.findByID({
+    collection: 'pages',
+    id,
+    locale,
+    depth: 0,
+    overrideAccess: true,
+    fallbackLocale: false,
+  })
+}
+
+/**
+ * Payload's admin stale-data check compares the save response `updatedAt`
+ * with the value currently stored on the document. Sibling locale writes
+ * happen after the original save, so the operation result must expose the
+ * timestamp that remains after those writes.
+ */
+async function expectReturnedUpdatedAtMatchesStore(
+  doc: { id: number | string; updatedAt?: string | null },
+  locale: (typeof locales)[number],
+) {
+  const stored = await findPage(doc.id, locale)
+  expect(doc.updatedAt).toBe(stored.updatedAt)
+
+  for (const other of locales) {
+    const sibling = await findPage(doc.id, other)
+    expect(sibling.updatedAt).toBe(stored.updatedAt)
+  }
+}
+
 describe('Pages structure sync', () => {
   beforeAll(async () => {
     payload = await getPayload({ config })
@@ -192,7 +224,7 @@ describe('Pages structure sync', () => {
     expect(idsOf(pl)).toEqual(['only', 'new'])
   })
 
-  it('returns the post-sync updatedAt after create and update', async () => {
+  it('returns the stored updatedAt after create and after sibling locale writes', async () => {
     const slug = `sync-updated-at-${Date.now()}`
     const created = await payload.create({
       collection: 'pages',
@@ -204,18 +236,9 @@ describe('Pages structure sync', () => {
         content: richText([paragraph('only', 'Only')]),
       },
     })
+    await expectReturnedUpdatedAtMatchesStore(created, 'uk')
 
-    const storedAfterCreate = await payload.findByID({
-      collection: 'pages',
-      id: created.id,
-      locale: 'uk',
-      depth: 0,
-      overrideAccess: true,
-      fallbackLocale: false,
-    })
-    expect(created.updatedAt).toBe(storedAfterCreate.updatedAt)
-
-    const updated = await payload.update({
+    const added = await payload.update({
       collection: 'pages',
       id: created.id,
       locale: 'uk',
@@ -227,16 +250,48 @@ describe('Pages structure sync', () => {
         ]),
       },
     })
+    await expectReturnedUpdatedAtMatchesStore(added, 'uk')
+    expect(idsOf(await findPage(created.id, 'pl'))).toEqual(['only', 'new'])
 
-    const storedAfterUpdate = await payload.findByID({
+    const deleted = await payload.update({
       collection: 'pages',
       id: created.id,
       locale: 'uk',
-      depth: 0,
       overrideAccess: true,
-      fallbackLocale: false,
+      data: {
+        content: richText([paragraph('only', 'Only')]),
+      },
     })
-    expect(updated.updatedAt).toBe(storedAfterUpdate.updatedAt)
+    await expectReturnedUpdatedAtMatchesStore(deleted, 'uk')
+    expect(idsOf(await findPage(created.id, 'de'))).toEqual(['only'])
+
+    const textOnly = await payload.update({
+      collection: 'pages',
+      id: created.id,
+      locale: 'uk',
+      overrideAccess: true,
+      data: {
+        content: richText([paragraph('only', 'Only edited')]),
+      },
+    })
+    await expectReturnedUpdatedAtMatchesStore(textOnly, 'uk')
+
+    const polish = await payload.update({
+      collection: 'pages',
+      id: created.id,
+      locale: 'pl',
+      overrideAccess: true,
+      data: {
+        title: 'UpdatedAt PL',
+        content: richText([
+          paragraph('only', 'Tylko'),
+          paragraph('pl-new', 'Nowy'),
+        ]),
+      },
+    })
+    await expectReturnedUpdatedAtMatchesStore(polish, 'pl')
+    expect(idsOf(await findPage(created.id, 'uk'))).toEqual(['only', 'pl-new'])
+    expect(idsOf(await findPage(created.id, 'en'))).toEqual(['only', 'pl-new'])
   })
 
   it('keeps english text when polish is saved without mpcmsIds', async () => {

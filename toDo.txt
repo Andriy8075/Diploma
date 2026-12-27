@@ -1,1 +1,18 @@
 In the `beforeChange` hook, don't copy the entire `RichTextEditor`. Instead, add IDs to the existing editor, to the existing nodes.
+
+
+Fix this issue with 3 queries:
+
+    for (const locale of locales) {
+      if (locale === currentLocale) continue
+
+      try {
+        const sibling = await req.payload.findByID({
+          collection: collection.slug,
+          id: doc.id,
+          locale,
+          depth: 0,
+          overrideAccess: true,
+          fallbackLocale: false,
+          req,
+        })

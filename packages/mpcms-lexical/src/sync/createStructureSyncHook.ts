@@ -1,7 +1,6 @@
 import type { CollectionAfterChangeHook, CollectionBeforeChangeHook } from 'payload'
 
 import { ensureNodeIds } from '../ids/ensureNodeIds.js'
-import { syncLexicalStructure } from './syncLexicalStructure.js'
 import type { LexicalNodeLike, LexicalRichText } from './types.js'
 
 export type StructureSyncHookOptions = {
@@ -9,9 +8,7 @@ export type StructureSyncHookOptions = {
   fieldPath: string
 }
 
-type LocaleMap<T> = Record<string, T | null | undefined>
-
-const localeCodes = (req: { payload: { config: { localization?: unknown } } }): string[] => {
+export const localeCodes = (req: { payload: { config: { localization?: unknown } } }): string[] => {
   const localization = req.payload.config.localization as
     | { locales: Array<{ code: string }> }
     | false
@@ -23,13 +20,16 @@ const localeCodes = (req: { payload: { config: { localization?: unknown } } }): 
 /**
  * Ensures mpcmsIds on the incoming localized rich text and prepares every
  * locale so Payload can persist the edited language and its siblings together.
+ *
+ * On update, sibling locale values are filled later by field `beforeChange`
+ * hooks from `siblingDocWithLocales`, which Payload already loaded.
  */
 export const createEnsureIdsBeforeChangeHook = (
   options: StructureSyncHookOptions,
 ): CollectionBeforeChangeHook => {
   const { fieldPath } = options
 
-  return async ({ data, req, collection, originalDoc, operation, context }) => {
+  return async ({ data, req, originalDoc, operation, context }) => {
     const currentLocale = req.locale as string
     req.context = { ...req.context, mpcmsOperationLocale: currentLocale }
 
@@ -71,40 +71,9 @@ export const createEnsureIdsBeforeChangeHook = (
         }
       }
     } else {
-      const allLocalesDoc = await req.payload.findByID({
-        collection: collection.slug,
-        id: originalDoc!.id,
-        locale: 'all',
-        depth: 0,
-        overrideAccess: true,
-        fallbackLocale: false,
-        req,
-      })
-
-      const contentAll = (allLocalesDoc[fieldPath] || {}) as LocaleMap<LexicalRichText>
-      const titleAll = (allLocalesDoc.title || {}) as LocaleMap<unknown>
-
-      for (const locale of locales) {
-        if (locale === currentLocale) {
-          contentByLocale[locale] = { root: sourceRoot }
-          if (currentTitle !== undefined) {
-            titleByLocale[locale] = currentTitle
-          } else if (titleAll[locale] !== undefined) {
-            titleByLocale[locale] = titleAll[locale]
-          }
-          continue
-        }
-
-        contentByLocale[locale] = {
-          root: syncLexicalStructure(sourceRoot, contentAll[locale]?.root),
-        }
-
-        const siblingTitle = titleAll[locale]
-        if (siblingTitle) {
-          titleByLocale[locale] = siblingTitle
-        } else if (currentTitle) {
-          titleByLocale[locale] = currentTitle
-        }
+      contentByLocale[currentLocale] = { root: sourceRoot }
+      if (currentTitle !== undefined) {
+        titleByLocale[currentLocale] = currentTitle
       }
     }
 

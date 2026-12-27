@@ -3,6 +3,8 @@ import type { CollectionConfig } from 'payload'
 import {
   createEnsureIdsBeforeChangeHook,
   createStructureSyncAfterChangeHook,
+  createStructureSyncContentFieldHook,
+  createStructureSyncTitleFieldHook,
 } from '@mpcms/lexical'
 
 export const Pages: CollectionConfig = {
@@ -23,6 +25,9 @@ export const Pages: CollectionConfig = {
       name: 'title',
       type: 'text',
       localized: true,
+      hooks: {
+        beforeChange: [createStructureSyncTitleFieldHook()],
+      },
     },
     {
       name: 'slug',
@@ -38,6 +43,9 @@ export const Pages: CollectionConfig = {
       type: 'richText',
       localized: true,
       editor: lexicalEditor(),
+      hooks: {
+        beforeChange: [createStructureSyncContentFieldHook({ fieldPath: 'content' })],
+      },
     },
   ],
 }

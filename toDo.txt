@@ -1,0 +1,1 @@
+In the `beforeChange` hook, don't copy the entire `RichTextEditor`. Instead, add IDs to the existing editor, to the existing nodes.

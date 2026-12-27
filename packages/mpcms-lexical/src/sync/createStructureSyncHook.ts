@@ -20,11 +20,6 @@ const localeCodes = (req: { payload: { config: { localization?: unknown } } }): 
   return localization.locales.map((locale) => locale.code)
 }
 
-const asRichText = (value: unknown): LexicalRichText | undefined => {
-  if (!value || typeof value !== 'object') return undefined
-  return value as LexicalRichText
-}
-
 /**
  * Ensures mpcmsIds on the incoming localized rich text and prepares every
  * locale so Payload can persist the edited language and its siblings together.
@@ -38,25 +33,21 @@ export const createEnsureIdsBeforeChangeHook = (
     const currentLocale = req.locale as string
     req.context = { ...req.context, mpcmsOperationLocale: currentLocale }
 
-    const incomingField = asRichText(data[fieldPath])
-    const incomingRoot = incomingField?.root
-    const existingRoot = asRichText(originalDoc?.[fieldPath])?.root
-    const sourceRoot = incomingRoot
-      ? ensureNodeIds(incomingRoot)
-      : existingRoot
-        ? ensureNodeIds(existingRoot)
-        : undefined
-
-    if (!sourceRoot) {
+    const incomingField = data[fieldPath]
+    if (!incomingField || typeof incomingField !== 'object') {
       return data
     }
 
-    const dataWithIds = incomingRoot
-      ? {
-          ...data,
-          [fieldPath]: { root: sourceRoot },
-        }
-      : data
+    const incomingRoot = (incomingField as LexicalRichText).root
+    if (!incomingRoot) {
+      return data
+    }
+
+    const sourceRoot = ensureNodeIds(incomingRoot)
+    const dataWithIds = {
+      ...data,
+      [fieldPath]: { root: sourceRoot },
+    }
 
     if (context?.mpcmsSkipStructureSync) {
       return dataWithIds

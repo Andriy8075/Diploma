@@ -23,3 +23,10 @@ const asRichText = (value: unknown): LexicalRichText | undefined => {
   if (!value || typeof value !== 'object') return undefined
   return value as LexicalRichText
 }
+
+
+Check in depth what happens here when Payload has no localization config and the length of the `locales` array is zero.
+    const locales = localeCodes(req)
+    if (locales.length === 0 || currentLocale === 'all') {
+      return dataWithIds
+    }

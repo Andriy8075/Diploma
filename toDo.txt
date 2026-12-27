@@ -16,3 +16,10 @@ Fix this issue with 3 queries:
           fallbackLocale: false,
           req,
         })
+
+
+Check if we need to check if a value is not an object here.
+const asRichText = (value: unknown): LexicalRichText | undefined => {
+  if (!value || typeof value !== 'object') return undefined
+  return value as LexicalRichText
+}

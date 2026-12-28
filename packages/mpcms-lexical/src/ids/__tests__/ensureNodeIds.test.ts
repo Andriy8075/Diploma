@@ -10,10 +10,10 @@ describe('ensureNodeIds', () => {
       type: 'root',
       children: [{ type: 'paragraph', $: { mpcmsId: 'stable' }, children: [{ type: 'text', text: 'x' }] }],
     }
-    const once = ensureNodeIds(root)
-    const twice = ensureNodeIds(once)
-    expect(readMpcmsId(twice.children?.[0])).toBe('stable')
-    expect(twice.children?.[0]?.$).toEqual({ mpcmsId: 'stable' })
+    expect(ensureNodeIds(root)).toBe(root)
+    ensureNodeIds(root)
+    expect(readMpcmsId(root.children?.[0])).toBe('stable')
+    expect(root.children?.[0]?.$).toEqual({ mpcmsId: 'stable' })
   })
 
   it('does not assign ids to text or linebreak nodes', () => {

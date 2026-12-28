@@ -24,23 +24,19 @@ function shouldHaveId(node: LexicalNodeLike): boolean {
 }
 
 /**
- * Walk a Lexical JSON tree and assign stable IDs to block-like nodes.
+ * Walk a Lexical JSON tree and assign stable IDs to block-like nodes in place.
  * Existing IDs are preserved in `$.mpcmsId`.
  */
 export function ensureNodeIds(root: LexicalNodeLike): LexicalNodeLike {
-  const visit = (node: LexicalNodeLike): LexicalNodeLike => {
-    const next: LexicalNodeLike = { ...node }
-
-    if (shouldHaveId(next)) {
-      writeMpcmsId(next, readMpcmsId(next) ?? randomUUID())
-    }
-
-    if (Array.isArray(next.children)) {
-      next.children = next.children.map((child) => visit(child))
-    }
-
-    return next
+  if (shouldHaveId(root)) {
+    writeMpcmsId(root, readMpcmsId(root) ?? randomUUID())
   }
 
-  return visit(root)
+  if (Array.isArray(root.children)) {
+    for (const child of root.children) {
+      ensureNodeIds(child)
+    }
+  }
+
+  return root
 }

@@ -43,11 +43,8 @@ export const createEnsureIdsBeforeChangeHook = (
       return data
     }
 
-    const sourceRoot = ensureNodeIds(incomingRoot)
-    const dataWithIds = {
-      ...data,
-      [fieldPath]: { root: sourceRoot },
-    }
+    ensureNodeIds(incomingRoot)
+    const dataWithIds = { ...data }
 
     if (context?.mpcmsSkipStructureSync) {
       return dataWithIds
@@ -65,13 +62,13 @@ export const createEnsureIdsBeforeChangeHook = (
 
     if (operation === 'create') {
       for (const locale of locales) {
-        contentByLocale[locale] = { root: structuredClone(sourceRoot) }
+        contentByLocale[locale] = { root: structuredClone(incomingRoot) }
         if (currentTitle !== undefined) {
           titleByLocale[locale] = currentTitle
         }
       }
     } else {
-      contentByLocale[currentLocale] = { root: sourceRoot }
+      contentByLocale[currentLocale] = { root: incomingRoot }
       if (currentTitle !== undefined) {
         titleByLocale[currentLocale] = currentTitle
       }
